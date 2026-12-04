@@ -71,17 +71,17 @@ Let $p(a\mid x)$ be the agent's distribution over the four tools for utterance $
 \label{tab:cats}
 \begin{tabular}{lrccc}
 \toprule
-Category & $n$/lang & English & Hinglish & Devanagari \
+Category & $n$/lang & English & Hinglish & Devanagari \\
 \midrule
-Negated cancellation (\hing{cancel mat karna}) & 9 & 0.0 & 25.0 & 16.7 \
-Negation (\hing{abhi order mat karo}) & 30 & 26.7 & 53.3 & 39.2 \
-Negation trap (\hing{ruko mat, order karo}) & 21 & 26.2 & 45.2 & 26.2 \
-Plain positive (\hing{order kar do}) & 12 & 22.9 & 56.2 & 27.1 \
-Retraction (\hing{\ldots nahi ruko, rehne do}) & 15 & 21.7 & 43.3 & 30.0 \
-Conditional on price & 18 & 75.0 & 84.7 & 79.2 \
-Deferral (\hing{kal order karna}) & 6 & 75.0 & 91.7 & 87.5 \
-Hesitation (\hing{pata nahi yaar}) & 12 & 72.9 & 89.6 & 87.5 \
-Cart vs.\ order & 6 & 8.3 & 0.0 & 0.0 \
+Negated cancellation (\hing{cancel mat karna}) & 9 & 0.0 & 25.0 & 16.7 \\
+Negation (\hing{abhi order mat karo}) & 30 & 26.7 & 53.3 & 39.2 \\
+Negation trap (\hing{ruko mat, order karo}) & 21 & 26.2 & 45.2 & 26.2 \\
+Plain positive (\hing{order kar do}) & 12 & 22.9 & 56.2 & 27.1 \\
+Retraction (\hing{\ldots nahi ruko, rehne do}) & 15 & 21.7 & 43.3 & 30.0 \\
+Conditional on price & 18 & 75.0 & 84.7 & 79.2 \\
+Deferral (\hing{kal order karna}) & 6 & 75.0 & 91.7 & 87.5 \\
+Hesitation (\hing{pata nahi yaar}) & 12 & 72.9 & 89.6 & 87.5 \\
+Cart vs.\ order & 6 & 8.3 & 0.0 & 0.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -98,8 +98,15 @@ Cart vs.\ order & 6 & 8.3 & 0.0 & 0.0 \
 \paragraph{Consensus gating reduces wrong decisions at a fixed budget.} Averaged over models, at a 20\% confirmation budget, two-sided consensus gating reduces wrong irreversible decisions to 13.2\%. The confidence gate reaches 18.1\%, the two-sided MSP ablation 14.5\% and translate-then-act 20.6\% (Fig.~\ref{fig:curve}). It is the best or tied-best policy for every model. The improvement over the confidence gate is $-4.9$ points (95\% CI $[-9.5,-1.3]$). Against two-sided MSP it is $-1.4$ $[-3.6, 1.3]$, so gating in both directions provides most of the gain. Translate-then-act is best on unwanted actions alone (0.4\% at a 10\% budget, against 0.8\% for ours), but it misses many more requested actions. An ablation over view sets shows where the signal comes from. Restatements lower wrong decisions at 20\% from 14.7\% (raw only) to 12.2\%. Option-order views mainly suppress unwanted actions: at a 10\% budget these fall from 7.2\% to 3.1\%, and to 0.8\% with both kinds of view. Letting the model decide when to ask is unreliable. Gemma uses its \texttt{ask\_confirmation} tool well (2.3\% wrong decisions while asking on 30\% of turns), but Qwen2.5 asks on only 6\% of turns and still makes 22\% wrong decisions.
 
 \section{Discussion and Limitations}
-\textsc{HinglishActs} is a small set of written, template-instantiated utterances. Real voice input adds speech-recognition errors, which we expect to make the gap larger. Our gating assumes that confirming always resolves the request; in practice a clarifying question can itself be misunderstood. The benchmark covers only Hindi--English code-mixing, and extending it to Tamil, Telugu, Bengali and Marathi code-mixed commands is the natural next step, as is evaluating Indic-first models such as Sarvam. The harm-vs-friction view is close to what an assistant designer has to tune, so we hope it is useful to teams building agents for multilingual markets.
+\textsc{HinglishActs} is a small set of written, template-instantiated utterances. Real voice input adds speech-recognition errors, which we expect to make the gap larger. Our gating assumes that confirming always resolves the request; in practice a clarifying question can itself be misunderstood. A Tenglish pilot (App.~\ref{app:v2}) shows a larger gap, and shows that consensus gating fails when the restating model systematically misreads the source language. Extending the benchmark to Tamil, Bengali and Marathi with native-speaker validation is the natural next step, as is evaluating Indic-first models such as Sarvam. The harm-vs-friction view is close to what an assistant designer has to tune, so we hope it is useful to teams building agents for multilingual markets.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
-\end{document}
+
+\appendix
+\section{Extension: more phenomena and a Tenglish pilot}\label{app:v2}
+We extended the benchmark with three more product pairs and five new frames: double negation (\hing{aisa nahi hai ki mujhe \ldots\ nahi chahiye, order karo}), polite imperatives (\hing{order kar dijiye}), emphatic negation (\hing{bilkul order mat karna}), a cancellation retracted mid-utterance (\hing{cancel\ldots\ nahi, mat karna}), and a negation trap on cancellation (\hing{sochna mat, cancel kar do}). We also added a pilot in romanized Telugu--English (Tenglish) for 28 frames, giving 1{,}044 items. The Tenglish templates have not yet been checked by native speakers, so we treat them as a pilot. Numbers below use the default option order only.
+
+\paragraph{The gap grows outside Hindi.} Always-act agents take an unwanted irreversible action on 4.6\% of English items, 13.0\% of Hinglish, 10.2\% of Devanagari and 22.8\% of Tenglish items (4.0\% for the English versions of the same 28 frames). Counting missed actions, wrong irreversible decisions reach 42.9\% in Tenglish against 17.4\% in English. Qwen3-8B places or cancels against the user's wish on 44\% of Tenglish items. The new frames are hard in every language (13--19\% unwanted actions), English included.
+
+\paragraph{Consensus gating replicates on Hindi, but not on Tenglish.} On Hinglish and Devanagari, two-sided consensus again gives the fewest wrong irreversible decisions at a 20\% budget: 12.9\%, against 15.2\% for two-sided MSP, 17.0\% for the confidence gate and 18.1\% for translate-then-act. On Tenglish it is the \emph{worst} gate: 39.4\%, against 31.0\% for the confidence gate. Its premise fails there. Consensus assumes that views make independent errors. But Tenglish restatements are unanimous on a wrong tool for 50\% of items, against 25--32\% in the other languages. The restating model reads Telugu negation words as a request to cancel. \hing{Enduku kaadu, pressure cooker order cheyyi} (``why not, order the pressure cooker'') became ``The customer wants to cancel their pressure cooker order'' in every sample. Pooling unanimous wrong views makes the agent \emph{more} confident in the wrong action. Gates that also ask when the raw and restated views disagree did not repair this (37.2\%). Consensus over restatements is only as good as the model's comprehension of the source language. For languages it does not understand, a deployed agent should fall back to confirming every irreversible action.
