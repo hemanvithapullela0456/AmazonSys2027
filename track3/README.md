@@ -28,3 +28,11 @@ track3/run_t3.sh    runs all four models (queued after the HinglishActs v2 runs)
 - N-version programming with LLMs: Galápagos, arXiv:2408.09536; N-Version Programming with Coding Agents, arXiv:2606.20158. Disagreement between versions is used as a signal of errors in *code*, not of gaps in the specification.
 
 **Our difference:** the drafts are policy formalizations. We search all bounded sessions exhaustively for where the drafts disagree, which surfaces gaps between a policy and its intent without needing a correct reference policy. We then reduce the disagreements to a few minimal witnesses that a person can review.
+
+### More related work (checked 2026-12-05)
+- *One Requirement, Many Specifications* (NeurIPS 2026, https://neurips.cc/virtual/2026/171488): repeated sampling of Dafny contracts yields provably inequivalent specs on about half of the tasks. It is the closest work on instability. We differ in three ways: (i) we target **agent tool-call policies** over stateful sessions, (ii) we turn disagreement into **reviewable minimal witnesses** and measure whether a reviewer finds the deployed draft's gap within k reads, and (iii) we compare against targeted random testing.
+- *Incoherence as an oracle-less measure of error* (arXiv 2507.00057): disagreement between sampled programs bounds error. It is used to rank models; we use it to rank test cases for a human reviewer.
+- Mokav (arXiv 2406.10375) and DiffCodeGen (arXiv 2605.20473) do differential testing of LLM code. Neither handles spec ambiguity or policy rules.
+
+### Ranked review (new)
+Witnesses are **signature-minimal**: a shorter session subsumes a longer one only if it shows the same per-version permit vector. Plain deletion-minimality discarded true gaps whose shorter variants disagreed for a different reason. We keep one representative per tool/order pattern and rank by the fraction of other versions that outvote the deployed draft d0. The metric is hit@k: does any of the first k examples a reviewer reads exhibit a true gap in d0? Baselines are uniform random sessions and random sessions ending in the rule's tool.
