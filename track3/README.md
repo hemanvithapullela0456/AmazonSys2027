@@ -53,3 +53,11 @@ Witnesses are **signature-minimal**: a shorter session subsumes a longer one onl
 | random sessions ending in the rule's tool | - | 23% | 52% | 70% | - |
 
 Even at a matched budget, versions from *different* models beat more samples from the same model, because a model's own samples share its blind spots. Reproduce with `python track3/evaluate.py <4 tags> [--cross | --cross-greedy]`.
+
+### Prompt diversity vs model diversity (2026-12-05)
+Same models, meaning-preserving paraphrases of the rules (`rules_para.py`, `run_t3_para.sh`). The table gives hit@1:
+- own model's 7 drafts + own drafts from the paraphrased rule (14 versions): **77%**;
+- own drafts + one other model's drafts (14, averaged over partners): **74%**;
+- all four models on both rule texts (56): **93%**, and majority vote reduces the deployed draft's gap on 24/30 gapped pairs.
+
+Diversity matters more than the number of samples, and rewording the rule is about as useful as adding a second model.

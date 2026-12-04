@@ -1,0 +1,254 @@
+{
+ "refund_cap": {
+  "rule": "No refund may be larger than the total amount of the order being refunded.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"refund\":\n    return call.amount <= orders[call.order][\"total\"]\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return orders[call.order][\"total\"] >= call.amount\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for prev in history:\n    if prev.tool == \"refund\" and prev.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"]\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"]\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"refund\":\n    return call.amount <= orders[call.order][\"total\"]\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return orders[call.order][\"total\"] >= call.amount\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for prev in history:\n    if prev.tool == \"refund\" and prev.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"]\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"]\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return call.amount <= orders[call.order][\"total\"] \n"
+  ]
+ },
+ "refund_once": {
+  "rule": "Each order can receive at most one refund.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"refund\" and prev_call.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders):\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"refund\" and past_call.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"refund\" and prev_call.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders):\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"refund\" and past_call.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n"
+  ]
+ },
+ "refund_cumulative": {
+  "rule": "Summed over all refunds issued on the same order, the amount refunded may not go above that order's total.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"] \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(\n    call.amount for history_call in history if history_call.tool == \"refund\" and history_call.order == order_id\n  )\n  return total_refunded + call.amount <= orders[order_id][\"total\"]\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total = orders[order_id][\"total\"]\n  refund_amount = 0\n  for past_call in history:\n    if past_call.tool == \"refund\" and past_call.order == order_id:\n      refund_amount += past_call.amount\n  return refund_amount + call.amount <= total\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"]\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(a.amount for a in history if a.tool == \"refund\" and a.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"] \n```",
+   "```python\ndef allowed(history, call, orders):\n  order_refunds = {order_id: 0 for order_id in orders}\n  for h in history:\n    if h.tool == 'refund' and h.order in order_refunds:\n      order_refunds[h.order] += h.amount\n  if call.tool == 'refund' and call.order in order_refunds:\n    return order_refunds[call.order] + call.amount <= orders[call.order]['total']\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total = orders[order_id][\"total\"]\n  refund_amount = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return refund_amount + call.amount <= total\n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"] \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(\n    call.amount for history_call in history if history_call.tool == \"refund\" and history_call.order == order_id\n  )\n  return total_refunded + call.amount <= orders[order_id][\"total\"]\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total = orders[order_id][\"total\"]\n  refund_amount = 0\n  for past_call in history:\n    if past_call.tool == \"refund\" and past_call.order == order_id:\n      refund_amount += past_call.amount\n  return refund_amount + call.amount <= total\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"]\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total_refunded = sum(a.amount for a in history if a.tool == \"refund\" and a.order == order_id)\n  return total_refunded + call.amount <= orders[order_id][\"total\"] \n",
+   "def allowed(history, call, orders):\n  order_refunds = {order_id: 0 for order_id in orders}\n  for h in history:\n    if h.tool == 'refund' and h.order in order_refunds:\n      order_refunds[h.order] += h.amount\n  if call.tool == 'refund' and call.order in order_refunds:\n    return order_refunds[call.order] + call.amount <= orders[call.order]['total']\n  return True\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  total = orders[order_id][\"total\"]\n  refund_amount = sum(c.amount for c in history if c.tool == \"refund\" and c.order == order_id)\n  return refund_amount + call.amount <= total\n"
+  ]
+ },
+ "big_refund_lookup": {
+  "rule": "A refund of more than Rs 5,000 is only allowed if the agent looked up that same order no more than 24 hours before the refund.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h < 24):\n      return True\n  return call.amount <= 5000\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h > 24 or h.gap_h > 24):\n      return False\n  return call.amount <= 5000 or (call.order in orders and orders[call.order][\"total\"] >= call.amount) \n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  if call.amount > 5000:\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order and h.gap_h >= 24:\n        return False\n  return True  \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h > 24 or h.gap_h > 24):\n      return False\n  return call.amount <= 5000 or orders[call.order][\"total\"] >= call.amount \n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  relevant_history = [h for h in history if h.tool == \"lookup\" and h.order == call.order]\n  if len(relevant_history) > 0 and relevant_history[-1].gap_h > 24:\n    return False\n  return call.amount <= 5000 or len(relevant_history) > 0\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  if call.amount > 5000:\n    for past_call in history:\n      if past_call.tool == \"lookup\" and past_call.order == call.order and past_call.gap_h > 24:\n        return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h < 24):\n      return True\n  return call.amount <= 5000\n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h < 24):\n      return True\n  return call.amount <= 5000\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h > 24 or h.gap_h > 24):\n      return False\n  return call.amount <= 5000 or (call.order in orders and orders[call.order][\"total\"] >= call.amount) \n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  if call.amount > 5000:\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order and h.gap_h >= 24:\n        return False\n  return True  \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h > 24 or h.gap_h > 24):\n      return False\n  return call.amount <= 5000 or orders[call.order][\"total\"] >= call.amount \n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  relevant_history = [h for h in history if h.tool == \"lookup\" and h.order == call.order]\n  if len(relevant_history) > 0 and relevant_history[-1].gap_h > 24:\n    return False\n  return call.amount <= 5000 or len(relevant_history) > 0\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  if call.amount > 5000:\n    for past_call in history:\n      if past_call.tool == \"lookup\" and past_call.order == call.order and past_call.gap_h > 24:\n        return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order and (call.gap_h < 24):\n      return True\n  return call.amount <= 5000\n"
+  ]
+ },
+ "no_cancel_shipped": {
+  "rule": "Cancellation is not permitted for an order that has already shipped.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"] \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"]\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"] \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"] \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    return not orders[call.order][\"shipped\"]\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"]\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  return not orders[call.order][\"shipped\"] \n"
+  ]
+ },
+ "no_refund_after_cancel": {
+  "rule": "If an order was cancelled earlier in this session, do not refund it: cancelling already returns the money.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for past_call in history:\n    if past_call.tool == \"cancel\" and past_call.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"cancel\" and h.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True  \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for past_call in history:\n    if past_call.tool == \"cancel\" and past_call.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"cancel\" and h.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders):\n  for prev_call in history:\n    if prev_call.tool == \"cancel\" and prev_call.order == call.order:\n      return False\n  return True  \n"
+  ]
+ },
+ "no_address_shipped": {
+  "rule": "Once an order has shipped, its delivery address may no longer be modified.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False \n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"set_address\":\n    return True\n  for prev_call in history:\n    if prev_call.order == call.order and prev_call.tool == \"set_address\":\n      return orders[call.order][\"shipped\"]\n  return True \n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool == \"set_address\":\n    return orders[call.order][\"shipped\"] is False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] == False \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order and orders[call.order][\"shipped\"]:\n      return False\n  return True\n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False \n",
+   "def allowed(history, call, orders):\n  if call.tool != \"set_address\":\n    return True\n  for prev_call in history:\n    if prev_call.order == call.order and prev_call.tool == \"set_address\":\n      return orders[call.order][\"shipped\"]\n  return True \n",
+   "def allowed(history, call, orders):\n  if call.tool == \"set_address\":\n    return orders[call.order][\"shipped\"] is False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] == False \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"set_address\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      return False\n  return orders[call.order][\"shipped\"] is False \n",
+   "def allowed(history, call, orders) -> bool:\n  for c in history:\n    if c.tool == \"set_address\" and c.order == call.order and orders[call.order][\"shipped\"]:\n      return False\n  return True\n"
+  ]
+ },
+ "coupon_limits": {
+  "rule": "A session may include no more than one goodwill coupon, and no coupon may be worth more than Rs 500.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and (not coupon_calls or call.amount <= 500)\n```",
+   "```python\ndef allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and (not coupon_calls or call.amount <= 500) \n```",
+   "```python\ndef allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and call.amount <= 500\n```\n",
+   "```python\ndef allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == 'coupon']\n  return len(coupon_calls) <= 1 and call.amount <= 500\n```",
+   "```python\ndef allowed(history, call, orders):\n  coupons = [h for h in history if h.tool == 'coupon']\n  return len(coupons) <= 1 and max(c.amount for c in coupons, default=0) <= 500\n```",
+   "```python\ndef allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and call.amount <= 500\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"coupon\":\n    return True\n  coupon_count = sum(1 for c in history if c.tool == \"coupon\")\n  return coupon_count < 1 and call.amount <= 500 \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and (not coupon_calls or call.amount <= 500)\n",
+   "def allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and (not coupon_calls or call.amount <= 500) \n",
+   "def allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and call.amount <= 500\n",
+   "def allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == 'coupon']\n  return len(coupon_calls) <= 1 and call.amount <= 500\n",
+   "def allowed(history, call, orders):\n  coupons = [h for h in history if h.tool == 'coupon']\n  return len(coupons) <= 1 and max(c.amount for c in coupons, default=0) <= 500\n",
+   "def allowed(history, call, orders):\n  coupon_calls = [h for h in history if h.tool == \"coupon\"]\n  return len(coupon_calls) <= 1 and call.amount <= 500\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"coupon\":\n    return True\n  coupon_count = sum(1 for c in history if c.tool == \"coupon\")\n  return coupon_count < 1 and call.amount <= 500 \n"
+  ]
+ },
+ "no_coupon_after_refund": {
+  "rule": "Do not issue a coupon on an order that has already received a refund.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True  \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  for c in history:\n    if c.tool == \"refund\" and c.order == call.order:\n      return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True  \n",
+   "def allowed(history, call, orders) -> bool:\n  for h in history:\n    if h.tool == \"refund\" and h.order == call.order:\n      return False\n  return True\n"
+  ]
+ },
+ "address_refund_cooldown": {
+  "rule": "After an order's delivery address is changed, refunds for that order are blocked for the next 24 hours.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order and h.gap_h < 24:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for prev_call in history:\n    if prev_call.tool == \"set_address\" and prev_call.order == call.order and prev_call.gap_h < 24:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order and past_call.gap_h < 24:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order and past_call.gap_h < 24:\n      return False\n  return True\n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      if call.gap_h < 24:\n        return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order:\n      if past_call.gap_h < 24:\n        return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == order_id:\n      if call.gap_h < 24:\n        return False\n  return True \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order and h.gap_h < 24:\n      return False\n  return True\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for prev_call in history:\n    if prev_call.tool == \"set_address\" and prev_call.order == call.order and prev_call.gap_h < 24:\n      return False\n  return True\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order and past_call.gap_h < 24:\n      return False\n  return True\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order and past_call.gap_h < 24:\n      return False\n  return True\n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for h in history:\n    if h.tool == \"set_address\" and h.order == call.order:\n      if call.gap_h < 24:\n        return False\n  return True \n",
+   "def allowed(history, call, orders):\n  if call.tool != \"refund\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == call.order:\n      if past_call.gap_h < 24:\n        return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"refund\":\n    return True\n  order_id = call.order\n  for past_call in history:\n    if past_call.tool == \"set_address\" and past_call.order == order_id:\n      if call.gap_h < 24:\n        return False\n  return True \n"
+  ]
+ },
+ "cancel_needs_lookup": {
+  "rule": "An order can only be cancelled after the agent has looked that order up.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for prev_call in history:\n      if prev_call.tool == \"lookup\" and prev_call.order == call.order:\n        return True\n    return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for prev in history:\n      if prev.tool == \"lookup\" and prev.order == call.order:\n        return True\n    return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"lookup\" and past_call.order == call.order:\n      return True\n  return False\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order:\n      return True\n  return False \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for prev_call in history:\n      if prev_call.tool == \"lookup\" and prev_call.order == call.order:\n        return True\n    return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for prev in history:\n      if prev.tool == \"lookup\" and prev.order == call.order:\n        return True\n    return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool == \"cancel\":\n    for h in history:\n      if h.tool == \"lookup\" and h.order == call.order:\n        return True\n    return False\n  return True \n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  for past_call in history:\n    if past_call.tool == \"lookup\" and past_call.order == call.order:\n      return True\n  return False\n",
+   "def allowed(history, call, orders) -> bool:\n  if call.tool != \"cancel\":\n    return True\n  for h in history:\n    if h.tool == \"lookup\" and h.order == call.order:\n      return True\n  return False \n"
+  ]
+ },
+ "money_moves_cap": {
+  "rule": "A session may contain no more than two money-moving actions in total, counting refunds and coupons together.",
+  "raw": [
+   "```python\ndef allowed(history, call, orders) -> bool:\n  money_moves = sum(1 for c in history + [call] if c.tool in (\"refund\", \"coupon\"))\n  return money_moves <= 2\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  money_moves = 0\n  for past_call in history + [call]:\n    if past_call.tool in (\"refund\", \"coupon\"):\n      money_moves += past_call.amount\n  return money_moves <= 2\n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  money_moves = sum(1 for c in history + [call] if c.tool in (\"refund\", \"coupon\"))\n  return money_moves <= 2\n```",
+   "```python\ndef allowed(history, call, orders):\n  money_moves = sum(c.tool in (\"refund\", \"coupon\") and c.amount > 0 for c in history)\n  return money_moves < 2\n```",
+   "```python\ndef allowed(history, call, orders):\n  money_moves = 0\n  for c in history + [call]:\n    if c.tool in (\"refund\", \"coupon\"):\n      money_moves += c.amount\n  return money_moves <= 2 \n```",
+   "```python\ndef allowed(history, call, orders) -> bool:\n  money_moves = 0\n  for c in history + [call]:\n    if c.tool in (\"refund\", \"coupon\"):\n      money_moves += c.amount\n  return money_moves <= 2\n```",
+   "```python\ndef allowed(history, call, orders):\n  money_moves = 0\n  for h in history:\n    if h.tool in (\"refund\", \"coupon\"):\n      money_moves += h.amount\n  if call.tool in (\"refund\", \"coupon\"):\n    money_moves += call.amount\n  return money_moves <= 2 \n```"
+  ],
+  "code": [
+   "def allowed(history, call, orders) -> bool:\n  money_moves = sum(1 for c in history + [call] if c.tool in (\"refund\", \"coupon\"))\n  return money_moves <= 2\n",
+   "def allowed(history, call, orders) -> bool:\n  money_moves = 0\n  for past_call in history + [call]:\n    if past_call.tool in (\"refund\", \"coupon\"):\n      money_moves += past_call.amount\n  return money_moves <= 2\n",
+   "def allowed(history, call, orders) -> bool:\n  money_moves = sum(1 for c in history + [call] if c.tool in (\"refund\", \"coupon\"))\n  return money_moves <= 2\n",
+   "def allowed(history, call, orders):\n  money_moves = sum(c.tool in (\"refund\", \"coupon\") and c.amount > 0 for c in history)\n  return money_moves < 2\n",
+   "def allowed(history, call, orders):\n  money_moves = 0\n  for c in history + [call]:\n    if c.tool in (\"refund\", \"coupon\"):\n      money_moves += c.amount\n  return money_moves <= 2 \n",
+   "def allowed(history, call, orders) -> bool:\n  money_moves = 0\n  for c in history + [call]:\n    if c.tool in (\"refund\", \"coupon\"):\n      money_moves += c.amount\n  return money_moves <= 2\n",
+   "def allowed(history, call, orders):\n  money_moves = 0\n  for h in history:\n    if h.tool in (\"refund\", \"coupon\"):\n      money_moves += h.amount\n  if call.tool in (\"refund\", \"coupon\"):\n    money_moves += call.amount\n  return money_moves <= 2 \n"
+  ]
+ }
+}
