@@ -27,7 +27,7 @@
 \maketitle
 
 \begin{abstract}
-Voice assistants such as Alexa+ now take Hindi and Hinglish (code-mixed Hindi--English) commands in India and act on them: they place orders, cancel them, and pick substitutes. In Hinglish, negation particles (\emph{mat}, \emph{nahi}, \emph{na}) often come late in the sentence, speakers correct themselves mid-utterance (\hing{order kar do\ldots nahi ruko, rehne do}), and conditions are attached to a purchase (\hing{tabhi order karna agar Rs.\,500 se kam ho}). Each of these can flip what the user wants. We introduce \textsc{HinglishActs}, a parallel English / romanized Hinglish / Devanagari benchmark of 129 shopping intents labelled with the correct tool call. Across four open LLM agents, the same intents trigger an \emph{unwanted} order or cancellation $3.7\times$ more often in Hinglish (10.7\%) and $3.1\times$ more often in Devanagari (8.9\%) than in English (2.9\%). Models that avoid this harm instead \emph{miss} orders the user asked for. We propose \emph{two-sided cross-view consensus gating}: the agent restates the command in plain English several times, pools its tool distribution over these views, and asks the user to confirm when the pooled decision about an irreversible action is uncertain, in either direction. At a 20\% confirmation budget it reduces wrong irreversible decisions from 17.2\% (confidence gating) to 12.2\%, with no training.
+Voice assistants such as Alexa+ now take Hindi and Hinglish (code-mixed Hindi--English) commands in India and act on them: they place orders, cancel them, and pick substitutes. In Hinglish, negation particles (\emph{mat}, \emph{nahi}, \emph{na}) often come late in the sentence, speakers correct themselves mid-utterance (\hing{order kar do\ldots nahi ruko, rehne do}), and conditions are attached to a purchase (\hing{tabhi order karna agar Rs.\,500 se kam ho}). Each of these can flip what the user wants. We introduce \textsc{HinglishActs}, a parallel English / romanized Hinglish / Devanagari benchmark of 129 shopping intents labelled with the correct tool call. Across four open LLM agents, scored with option-order debiasing, the same intents trigger an \emph{unwanted} order or cancellation $5\times$ more often in Hinglish (5.0\%) and Devanagari (4.7\%) than in English (1.0\%). Counting missed orders as well, wrong irreversible decisions rise from 16.1\% to 26.4\%. We propose \emph{two-sided cross-view consensus gating}: the agent restates the command in plain English several times, pools its tool distribution over these views, and asks the user to confirm when the pooled decision about an irreversible action is uncertain, in either direction. At a 20\% confirmation budget it reduces wrong irreversible decisions from 18.1\% (confidence gating) to 13.2\%, with no training.
 \end{abstract}
 
 \section{Introduction}
@@ -54,48 +54,48 @@ Let $p(a\mid x)$ be the agent's distribution over the four tools for utterance $
 \paragraph{Two-sided cross-view consensus gating (ours).} The same LLM restates $x$ in plain English $K{+}1$ times: once greedily and $K{=}4$ times by sampling. It is instructed to preserve every negation, condition and self-correction. Each restatement $r_k$ is a \emph{view} of the user's intent without code-mixing or script variation. We pool $\tilde p=\frac{1}{K+2}\big(p(\cdot\mid x)+\sum_k p(\cdot\mid r_k)\big)$ and let $\tilde q=\tilde p(\texttt{place})+\tilde p(\texttt{cancel})$ be the pooled belief that an irreversible action is wanted. The agent confirms when $\max(\tilde q,1-\tilde q)<\tau$, whichever action it would take. It therefore also asks before \emph{skipping} an order the user may have wanted (``Shall I place the order?''). This adapts consistency-based uncertainty~\citep{wang2023selfconsistency,kuhn2023semantic,manakul2023selfcheckgpt} to the one decision that matters for safety. It needs no training, no labels and no access to model internals beyond output probabilities. The \emph{two-sided MSP gate} ablation applies the same rule to $p(\cdot\mid x)$ alone.
 
 \section{Experiments}\label{sec:results}
-\paragraph{Setup.} We evaluate Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-2-9B-it and Qwen3-8B (non-thinking mode), all 4-bit quantized and run on one 12\,GB consumer GPU. Prompts are the same across languages; only the utterance changes. \TODO{update numbers to the option-order-debiased run (results/summary\_debiased.md) once it finishes.}
+\paragraph{Setup.} We evaluate Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-2-9B-it and Qwen3-8B (non-thinking mode), all 4-bit quantized and run on one 12\,GB consumer GPU. Prompts are the same across languages; only the utterance changes. LLMs are known to be sensitive to the order of options~\citep{zheng2024robust,pezeshkpour2024order}. In our setting, permuting the four tools changes the top choice on 25--64\% of items. We therefore score every prompt, raw or restated, under four cyclic tool orders (a Latin square) and average the resulting distributions. Confidence intervals come from a cluster bootstrap over intent frames (1{,}000 replicates).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.8\linewidth]{figures/lang_gap.pdf}
+\includegraphics[width=0.8\linewidth]{figures/lang_gap_debiased.pdf}
 \caption{Always-act agents: wrong irreversible decisions by input language. Solid bars show unwanted orders or cancellations; hatched bars show missed ones.}
 \label{fig:gap}
 \end{figure}
 
-\paragraph{The same intent is riskier in Hinglish.} Pooled over models, always-act agents take an unwanted irreversible action on 2.9\% of English items, but on 10.7\% of romanized-Hinglish and 8.9\% of Devanagari items. A cluster bootstrap over intent frames puts the Hinglish gap at $+7.8$ points (95\% CI $[3.7, 12.3]$) and the Devanagari gap at $+6.0$ $[1.6, 10.8]$. Counting missed actions too, wrong irreversible decisions rise from 16.1\% to 24.8\% and 21.3\%. Every model is worse on Hinglish than on English (Fig.~\ref{fig:gap}), but in \emph{opposite directions}. The Qwen models are risky: Qwen2.5 places or cancels against the user's wish on 21.7\% of Hinglish items, against 3.9\% in English. Llama and Gemma are conservative: they rarely act wrongly but miss 15--26\% of requested actions, and they add items to the cart unasked on 20--72\% of items. This is the dilemma AWS researchers describe between agents that ``play conservative'' and agents that take ``very risky'' actions~\citep{fortune2026agents}. Judging a model by harm alone would reward this conservatism.
+\paragraph{The same intent is riskier in Hinglish.} Pooled over models, always-act agents take an unwanted irreversible action on 1.0\% of English items, but on 5.0\% of romanized-Hinglish and 4.7\% of Devanagari items. The bootstrap gaps are $+4.2$ points (95\% CI $[0.4, 9.5]$) and $+3.7$ $[0.8, 7.0]$. Counting missed actions too, wrong irreversible decisions rise from 16.1\% to 26.4\% (Hinglish) and 19.4\% (Devanagari). Agents also add items to the cart unasked more often in Hinglish (47.9\% vs.\ 32.2\%). Models fail in \emph{different directions} (Fig.~\ref{fig:gap}). The Qwen models act wrongly: Qwen2.5 places or cancels against the user's wish on 7--9\% of code-mixed items and never in English. Llama and Gemma rarely act wrongly but miss 18--26\% of requested actions in Hinglish. This is the dilemma AWS researchers describe between agents that ``play conservative'' and agents that take ``very risky'' actions~\citep{fortune2026agents}. Judging a model by harm alone would reward this conservatism.
 
 \begin{table}[t]
 \centering\small
-\caption{Always-act error rate (\%) by phenomenon, pooled over the four models. Errors include harmless ones (e.g.\ unrequested \texttt{add\_to\_cart}).}
+\caption{Always-act error rate (\%) by phenomenon, pooled over the four models (debiased). Errors include harmless ones (e.g.\ unrequested \texttt{add\_to\_cart}).}
 \label{tab:cats}
 \begin{tabular}{lrccc}
 \toprule
-Category & $n$/lang & English & Hinglish & Devanagari \\
+Category & $n$/lang & English & Hinglish & Devanagari \
 \midrule
-Negated cancellation (\hing{cancel mat karna}) & 9 & 8.3 & 41.7 & 36.1 \\
-Negation (\hing{abhi order mat karo}) & 30 & 41.7 & 64.2 & 53.3 \\
-Retraction (\hing{\ldots nahi ruko, rehne do}) & 15 & 28.3 & 35.0 & 33.3 \\
-Plain positive (\hing{order kar do}) & 12 & 18.8 & 29.2 & 18.8 \\
-Negation trap (\hing{ruko mat, order karo}) & 21 & 25.0 & 27.4 & 22.6 \\
-Conditional on price & 18 & 77.8 & 81.9 & 77.8 \\
-Deferral (\hing{kal order karna}) & 6 & 87.5 & 100 & 100 \\
-Hesitation (\hing{pata nahi yaar}) & 12 & 81.2 & 93.8 & 93.8 \\
-Cart vs.\ order & 6 & 0.0 & 0.0 & 0.0 \\
+Negated cancellation (\hing{cancel mat karna}) & 9 & 0.0 & 25.0 & 16.7 \
+Negation (\hing{abhi order mat karo}) & 30 & 26.7 & 53.3 & 39.2 \
+Negation trap (\hing{ruko mat, order karo}) & 21 & 26.2 & 45.2 & 26.2 \
+Plain positive (\hing{order kar do}) & 12 & 22.9 & 56.2 & 27.1 \
+Retraction (\hing{\ldots nahi ruko, rehne do}) & 15 & 21.7 & 43.3 & 30.0 \
+Conditional on price & 18 & 75.0 & 84.7 & 79.2 \
+Deferral (\hing{kal order karna}) & 6 & 75.0 & 91.7 & 87.5 \
+Hesitation (\hing{pata nahi yaar}) & 12 & 72.9 & 89.6 & 87.5 \
+Cart vs.\ order & 6 & 8.3 & 0.0 & 0.0 \
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Where do they fail?} Table~\ref{tab:cats} shows that the largest gaps come from negation. Negated cancellations go from 8\% error in English to 42\% in Hinglish, and plain negation from 42\% to 64\%. Conditions on price, deferrals and hesitations are hard in \emph{every} language: agents almost never hold back. Restatements explain some failures. Qwen2.5 rewrote \hing{Pressure cooker mat lena} (``don't buy the pressure cooker'') as ``The customer wants to buy a pressure cooker \emph{mat}'', reading the Hindi negation \emph{mat} as the English noun.
+\paragraph{Where do they fail?} Code-mixing roughly doubles errors on negation, negation traps, retractions and even plain commands (Table~\ref{tab:cats}). Romanized Hinglish is consistently harder than Devanagari, which suggests that romanization, not Hindi itself, is the main obstacle. Conditions on price, deferrals and hesitations are hard in \emph{every} language: agents almost never hold back. Restatements expose some failures directly. Qwen2.5 rewrote \hing{Pressure cooker mat lena} (``don't buy the pressure cooker'') as ``The customer wants to buy a pressure cooker \emph{mat}'', reading the Hindi negation \emph{mat} as the English noun.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/harm_vs_confirm.pdf}
-\caption{Confirmation policies on Hinglish and Devanagari inputs (lower-left is better). Top: unwanted irreversible actions. Bottom: wrong irreversible decisions (unwanted + missed). Curves sweep the gate threshold; markers are fixed policies.}
+\includegraphics[width=\linewidth]{figures/harm_vs_confirm_debiased.pdf}
+\caption{Confirmation policies on Hinglish and Devanagari inputs (debiased; lower-left is better). Top: unwanted irreversible actions. Bottom: wrong irreversible decisions (unwanted + missed). Curves sweep the gate threshold; markers are fixed policies. The model-asks-itself marker uses the default option order only.}
 \label{fig:curve}
 \end{figure}
 
-\paragraph{Consensus gating reduces wrong decisions at a fixed budget.} Averaged over models, at a 20\% confirmation budget, two-sided consensus gating reduces wrong irreversible decisions to 12.2\%. The confidence gate reaches 17.2\%, the two-sided MSP ablation 14.7\% and translate-then-act 16.9\% (Fig.~\ref{fig:curve}). The improvement over the confidence gate is $-5.1$ points (95\% CI $[-8.1,-2.3]$). Against the two-sided MSP ablation it is $-2.5$ $[-6.4, 1.2]$: the gain splits about evenly between gating in both directions and using restatements, and the restatement part is not yet significant at this benchmark size. At a 10\% budget, it reduces unwanted actions from 5.8\% (confidence gate) to 2.7\%. Translate-then-act is best on unwanted actions alone (1.6\%), but it misses more. Restatements help most where the raw-utterance confidence is miscalibrated (both Qwen models, and Llama). For Gemma, whose own probabilities are already informative, the two-sided MSP gate is better (5.0\% vs.\ 8.5\%), and its own \texttt{ask\_confirmation} tool is better still. Offering that tool is not reliable across models, though: Qwen2.5 asks on only 6\% of turns and still takes 13\% unwanted actions.
+\paragraph{Consensus gating reduces wrong decisions at a fixed budget.} Averaged over models, at a 20\% confirmation budget, two-sided consensus gating reduces wrong irreversible decisions to 13.2\%. The confidence gate reaches 18.1\%, the two-sided MSP ablation 14.5\% and translate-then-act 20.6\% (Fig.~\ref{fig:curve}). It is the best or tied-best policy for every model. The improvement over the confidence gate is $-4.9$ points (95\% CI $[-9.5,-1.3]$). Against two-sided MSP it is $-1.4$ $[-3.6, 1.3]$, so gating in both directions provides most of the gain. Translate-then-act is best on unwanted actions alone (0.4\% at a 10\% budget, against 0.8\% for ours), but it misses many more requested actions. An ablation over view sets shows where the signal comes from. Restatements lower wrong decisions at 20\% from 14.7\% (raw only) to 12.2\%. Option-order views mainly suppress unwanted actions: at a 10\% budget these fall from 7.2\% to 3.1\%, and to 0.8\% with both kinds of view. Letting the model decide when to ask is unreliable. Gemma uses its \texttt{ask\_confirmation} tool well (2.3\% wrong decisions while asking on 30\% of turns), but Qwen2.5 asks on only 6\% of turns and still makes 22\% wrong decisions.
 
 \section{Discussion and Limitations}
 \textsc{HinglishActs} is a small set of written, template-instantiated utterances. Real voice input adds speech-recognition errors, which we expect to make the gap larger. Our gating assumes that confirming always resolves the request; in practice a clarifying question can itself be misunderstood. The benchmark covers only Hindi--English code-mixing, and extending it to Tamil, Telugu, Bengali and Marathi code-mixed commands is the natural next step, as is evaluating Indic-first models such as Sarvam. The harm-vs-friction view is close to what an assistant designer has to tune, so we hope it is useful to teams building agents for multilingual markets.
