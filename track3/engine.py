@@ -53,7 +53,9 @@ def permitted(fn, max_len=3):
         if parent[i] >= 0 and not out[parent[i]]:
             continue
         try:
-            ok = bool(fn(s[:-1], s[-1], ORDERS))
+            # fresh copy per call: LLM drafts have been observed to MUTATE `orders`
+            # (e.g. `orders[o]["total"] -= amount`), which would corrupt every later evaluation
+            ok = bool(fn(s[:-1], s[-1], {k: dict(v) for k, v in ORDERS.items()}))
         except Exception:  # noqa: BLE001 - a crashing policy blocks the call
             ok = False
         out[i] = ok

@@ -64,19 +64,31 @@ def minimal_witnesses(mask, S, parent, sig=None):
     return idx
 
 
-def evaluate_tag(tag):
+_PERM_CACHE = {}
+
+
+def _perm(code):
+    if code not in _PERM_CACHE:
+        try:
+            _PERM_CACHE[code] = permitted(compile_policy(code))
+        except Exception:  # noqa: BLE001 - uncompilable / unsafe draft
+            _PERM_CACHE[code] = None
+    return _PERM_CACHE[code]
+
+
+def evaluate_tag(tag, others=()):
+    """others: tags of OTHER models whose drafts join the version pool (heterogeneous N-version).
+    The deployed draft d0 is always this model's greedy draft."""
     drafts = json.loads((HERE / "drafts" / f"{tag}.json").read_text(encoding="utf-8"))
+    extra = [json.loads((HERE / "drafts" / f"{o}.json").read_text(encoding="utf-8")) for o in others]
     S, parent = session_table()
     rows = []
     for name, text, gold_fn in RULES:
         gold = permitted(gold_fn)
         perms, n_fail = [], 0
-        for code in drafts[name]["code"]:
-            try:
-                perms.append(permitted(compile_policy(code)))
-            except Exception:  # noqa: BLE001 - uncompilable / unsafe draft
-                perms.append(None)
-                n_fail += 1
+        for code in drafts[name]["code"] + [c for d in extra for c in d[name]["code"]]:
+            perms.append(_perm(code))
+            n_fail += perms[-1] is None
         if perms[0] is None:  # deployed draft unusable: count as fully blocking (no utility)
             perms[0] = np.zeros(len(S), dtype=bool)
         P = np.array([p for p in perms if p is not None])
@@ -135,11 +147,12 @@ def evaluate_tag(tag):
 
 
 def main():
-    tags = sys.argv[1:]
+    cross = "--cross" in sys.argv
+    tags = [a for a in sys.argv[1:] if not a.startswith("--")]
     md = ["# Track 3: N-version disagreement search for spec gaps\n"]
     allrows = []
     for t in tags:
-        rows = evaluate_tag(t)
+        rows = evaluate_tag(t, [o for o in tags if o != t] if cross else ())
         allrows += rows
         md.append(f"\n## {t}\n")
         md.append("| rule | versions (fail) | d0 gap sessions (under/over) | detected | recall | under-recall "
@@ -175,7 +188,7 @@ def main():
         md.append(f"\nGapped (rule, model) pairs: {len(g)}; any flagged gap session: {100*np.mean([r['detected'] for r in g]):.0f}%; "
                   f"never surfaced by any witness: {sum(r['first_hit'] is None for r in g)} "
                   f"({', '.join(r['rule'] for r in g if r['first_hit'] is None)}).")
-    out = HERE / f"results_{'_'.join(tags)}.md"
+    out = HERE / f"results_{'_'.join(tags)}{'_cross' if cross else ''}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
