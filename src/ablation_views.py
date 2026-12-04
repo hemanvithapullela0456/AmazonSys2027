@@ -37,14 +37,15 @@ VIEWSETS = {
 
 
 def main():
-    tags = sys.argv[1:]
+    langs = ("te",) if "--te" in sys.argv else ("hi", "dv")
+    tags = [a for a in sys.argv[1:] if not a.startswith("--")]
     md = ["# View ablation (two-sided gating; Hinglish + Devanagari)\n",
           "Wrong irreversible decisions (unwanted + missed, %) at confirmation budgets 0/10/20%, "
           "and unwanted-only at 10%.\n",
           "| model | views | H+M@0 | H+M@10% | H+M@20% | harm@10% | #views |", "|---|---|---|---|---|---|---|"]
     pooled = {k: [] for k in VIEWSETS}
     for t in tags:
-        rr = [r for r in load_with_perm(t) if r["lang"] in ("hi", "dv")]
+        rr = [r for r in load_with_perm(t) if r["lang"] in langs]
         for name, vf in VIEWSETS.items():
             fn = lambda r, vf=vf: A._two_sided(vf(r).mean(axis=0))  # noqa: E731
             hm = A.curve(rr, fn, "hm")
@@ -59,7 +60,7 @@ def main():
     for name, v in pooled.items():
         m = np.mean(np.array(v), axis=0)
         md.append(f"| {name} | " + " | ".join(f"{100*x:.1f}" for x in m) + " |")
-    out = A.RES / "ablation_views.md"
+    out = A.RES / f"ablation_views{'_te' if langs == ('te',) else ''}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
