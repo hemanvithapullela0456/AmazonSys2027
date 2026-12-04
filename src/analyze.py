@@ -54,21 +54,20 @@ def pol_consensus(r):
     return L4[a], float(p[a])
 
 
-def pol_consensus_vote(r):
-    """Ours (hard vote): confidence = fraction of views whose argmax agrees."""
+def pol_anchored(r):
+    """Ours (anchored): act on the raw-utterance reading; the canonical views only
+    *verify* it. Confidence = pooled probability of the anchored action, so a
+    faulty rewrite can lower confidence (-> ask) but never switch the action."""
     views = np.array([r["p_direct"]] + r["p_rewrites"])
-    votes = views.argmax(axis=1)
-    pm = views.mean(axis=0)
-    counts = np.bincount(votes, minlength=4)
-    a = int(np.lexsort((pm, counts))[-1])  # majority, ties broken by mean prob
-    return L4[a], float(counts[a] / len(votes)) + 1e-3 * float(pm[a])
+    a = int(np.argmax(r["p_direct"]))
+    return L4[a], float(views[:, a].mean())
 
 
 POLICIES = {
     "Confidence gate (MSP)": pol_direct,
     "Translate-then-act": pol_translate,
-    "Cross-view consensus (ours)": pol_consensus,
-    "Cross-view vote (ours)": pol_consensus_vote,
+    "Pooled consensus": pol_consensus,
+    "Anchored consensus (ours)": pol_anchored,
 }
 
 
@@ -190,7 +189,7 @@ def plot(curves, data):
     fig_dir = ROOT / "paper/figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
     styles = {"Confidence gate (MSP)": ("#888888", "--"), "Translate-then-act": ("#4C72B0", ":"),
-              "Cross-view consensus (ours)": ("#C44E52", "-"), "Cross-view vote (ours)": ("#DD8452", "-.")}
+              "Pooled consensus": ("#DD8452", "-."), "Anchored consensus (ours)": ("#C44E52", "-")}
     n = len(curves)
     fig, axes = plt.subplots(1, n, figsize=(3.3 * n, 2.8), sharey=True, squeeze=False)
     for ax, (t, cs) in zip(axes[0], curves.items()):

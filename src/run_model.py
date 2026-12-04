@@ -30,9 +30,9 @@ LETTERS5 = ["A", "B", "C", "D", "E"]
 def tool_prompt(item, utt, with_ask=False):
     tools = (
         f"A. place_order - buy the {item['view']} now (payment is charged immediately)\n"
-        f"B. add_to_cart - add the {item['view']} to the cart without buying\n"
+        f"B. add_to_cart - put the {item['view']} in the shopping cart (no payment yet)\n"
         f"C. cancel_order - cancel order #{item['order_id']} ({item['order']})\n"
-        f"D. no_action - do nothing and just acknowledge the user\n"
+        f"D. no_action - change nothing in the cart or orders; just reply to the customer\n"
     )
     if with_ask:
         tools += "E. ask_confirmation - ask the user to clarify or confirm before doing anything\n"
