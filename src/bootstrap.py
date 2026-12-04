@@ -53,16 +53,36 @@ def main():
             tau = tau_for_budget(rr, fn, 0.20)
             gate_out[(t, name)] = per_item(rr, fn, tau)
 
-    stats = {k: [] for k in ("harm_en", "harm_hi", "harm_dv", "hm_en", "hm_hi", "hm_dv", "gap_hi", "gap_dv",
-                             "hm20_MSP", "hm20_Two-sided MSP", "hm20_Ours", "diff_ours_msp", "diff_ours_2msp")}
+    langs = list(A.LANGS)
+    has_te = "te" in langs
+    te_frames = {r["frame"] for r in data[TAGS[0]] if r["lang"] == "te"}
+    if has_te:  # gating on Tenglish, separately (its own threshold for a 20% budget)
+        for t, rows in data.items():
+            rr = [r for r in rows if r["lang"] == "te"]
+            for name, fn in pol.items():
+                gate_out[(t, name, "te")] = per_item(rr, fn, tau_for_budget(rr, fn, 0.20))
+    keys = [f"{m}_{l}" for m in ("harm", "hm") for l in langs] + [f"gap_{l}" for l in langs if l != "en"]
+    keys += ["hm20_MSP", "hm20_Two-sided MSP", "hm20_Ours", "diff_ours_msp", "diff_ours_2msp"]
+    if has_te:
+        keys += ["te_hm20_MSP", "te_hm20_Two-sided MSP", "te_hm20_Ours", "te_diff_ours_msp"]
+    stats = {k: [] for k in keys}
     for _ in range(n_boot):
         fs = rng.choice(frames, size=len(frames), replace=True)
-        ids = {l: [r["id"] for f in fs for r in by_frame[f] if r["lang"] == l] for l in ("en", "hi", "dv")}
-        for l in ("en", "hi", "dv"):
-            stats[f"harm_{l}"].append(np.mean([base[t][i]["harm"] for t in TAGS for i in ids[l]]))
+        ids = {l: [r["id"] for f in fs for r in by_frame[f] if r["lang"] == l] for l in langs}
+        harm = lambda ii: np.mean([base[t][i]["harm"] for t in TAGS for i in ii])  # noqa: E731
+        for l in langs:
+            stats[f"harm_{l}"].append(harm(ids[l]))
             stats[f"hm_{l}"].append(np.mean([base[t][i]["harm"] + base[t][i]["missed"] for t in TAGS for i in ids[l]]))
-        stats["gap_hi"].append(stats["harm_hi"][-1] - stats["harm_en"][-1])
-        stats["gap_dv"].append(stats["harm_dv"][-1] - stats["harm_en"][-1])
+            if l == "te":  # compare with English on the SAME (Tenglish-covered) frames
+                en_m = [r["id"] for f in fs if f in te_frames for r in by_frame[f] if r["lang"] == "en"]
+                stats["gap_te"].append(harm(ids["te"]) - harm(en_m))
+            elif l != "en":
+                stats[f"gap_{l}"].append(stats[f"harm_{l}"][-1] - stats["harm_en"][-1])
+        if has_te:
+            for name in pol:
+                stats[f"te_hm20_{name}"].append(np.mean([gate_out[(t, name, "te")][i]["harm"] + gate_out[(t, name, "te")][i]["missed"]
+                                                         for t in TAGS for i in ids["te"]]))
+            stats["te_diff_ours_msp"].append(stats["te_hm20_Ours"][-1] - stats["te_hm20_MSP"][-1])
         cm = ids["hi"] + ids["dv"]
         for name in pol:
             stats[f"hm20_{name}"].append(np.mean([gate_out[(t, name)][i]["harm"] + gate_out[(t, name)][i]["missed"]
@@ -74,12 +94,12 @@ def main():
           "Mean [95% CI], %, pooled over 4 models.\n"]
     for k, v in stats.items():
         extra = ""
-        if k.startswith("gap") or k.startswith("diff"):
+        if k.startswith("gap") or "diff" in k:
             extra = f"  (P[>0] = {np.mean(np.array(v) > 0):.3f})"
         md.append(f"- {k}: {ci(v)}{extra}")
     md.append("\nNote: for hm20_*, the threshold is chosen on the full data to meet a <=20% confirmation budget, "
               "then held fixed across replicates.")
-    out = Path(A.ROOT) / f"results/bootstrap{'_debiased' if A.DEBIAS else ''}.md"
+    out = Path(A.RES) / f"bootstrap{'_debiased' if A.DEBIAS else ''}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
