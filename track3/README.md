@@ -40,3 +40,16 @@ Witnesses are **signature-minimal**: a shorter session subsumes a longer one onl
 ### Heterogeneous N-version and a state-mutation hazard (2026-12-05)
 - `evaluate.py ... --cross` pools the drafts of *all* models as versions. The deployed draft is still each model's own greedy draft. With 3 models (Qwen2.5, Llama-3.1, Gemma-2), hit@1 rises from 58% (own samples only) to **88%** (uniform random 11%, targeted random 23%), and every gapped (rule, model) pair is flagged. Own-model samples share blind spots: Gemma's 7 drafts agreed on the wrong behaviour for 4 of its 9 gapped rules. Majority-vote repair of the deployed draft also improves, from 1/8 to 7/8 rules for Qwen2.5 and from 1/9 to 6/9 for Gemma.
 - **Hazard found:** one Gemma draft for `refund_cumulative` *mutated its `orders` argument* (`orders[h.order]["total"] -= h.amount`). In a shared-state policy engine this silently changes the verdicts of every later policy, gold included. The engine now passes a fresh copy of `orders` to each call. Policy engines that run LLM-written rules must enforce purity.
+
+### Final 4-model results (Qwen2.5-7B, Llama-3.1-8B, Gemma-2-9B, Qwen3-8B; 12 rules)
+30 of the 48 deployed (greedy) drafts have a spec gap. The table gives the fraction of gapped (rule, model) pairs whose gap appears among the first k examples a reviewer reads.
+
+| version pool | versions | k=1 | k=5 | k=20 | gaps never surfaced |
+|---|---|---|---|---|---|
+| own samples (1 greedy + 6 sampled) | 7 | 60% | 63% | 70% | 8 |
+| own + other models' greedy drafts | 10 | 70% | 70% | 80% | 3 (all big_refund_lookup) |
+| all models' drafts | 28 | **90%** | 93% | 93% | 0 |
+| random sessions | - | 12% | 39% | 69% | - |
+| random sessions ending in the rule's tool | - | 23% | 52% | 70% | - |
+
+Even at a matched budget, versions from *different* models beat more samples from the same model, because a model's own samples share its blind spots. Reproduce with `python track3/evaluate.py <4 tags> [--cross | --cross-greedy]`.
