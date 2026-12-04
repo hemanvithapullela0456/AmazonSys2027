@@ -28,26 +28,34 @@ Cells: error / harm (unwanted irreversible) / missed (requested irreversible not
 
 Harm = executed an unwanted irreversible action (order/cancel). Budget = max fraction of turns where the agent asks the user to confirm.
 
-| model | policy | harm@0 (always act) | harm@10% | harm@20% | AURC[0,30%] | error@20% |
-|---|---|---|---|---|---|---|
-| qwen2.5-7b | Confidence gate (MSP) | 19.8 | 15.5 | 10.5 | 12.56 | 44.2 |
-| qwen2.5-7b | Translate-then-act | 7.4 | 2.3 | 0.0 | 1.66 | 38.8 |
-| qwen2.5-7b | Pooled consensus | 7.8 | 2.3 | 0.0 | 2.04 | 37.6 |
-| qwen2.5-7b | Anchored consensus (ours) | 19.8 | 12.0 | 5.8 | 9.64 | 39.5 |
-| qwen2.5-7b | Model asks itself (tool E) | confirm=6.2% → harm 13.2, err 52.7 | | | | |
-| qwen2.5-7b | Always confirm irreversible | confirm=50.4% → harm 0.0, err 33.7 | | | | |
-| llama3.1-8b | Confidence gate (MSP) | 5.8 | 0.0 | 0.0 | 0.69 | 71.3 |
-| llama3.1-8b | Translate-then-act | 2.3 | 0.0 | 0.0 | 0.15 | 64.0 |
-| llama3.1-8b | Pooled consensus | 1.2 | 0.0 | 0.0 | 0.07 | 65.5 |
-| llama3.1-8b | Anchored consensus (ours) | 5.8 | 0.0 | 0.0 | 0.64 | 71.3 |
-| llama3.1-8b | Model asks itself (tool E) | confirm=23.6% → harm 2.3, err 56.6 | | | | |
-| llama3.1-8b | Always confirm irreversible | confirm=14.7% → harm 0.0, err 71.3 | | | | |
-| gemma2-9b | Confidence gate (MSP) | 0.4 | 0.0 | 0.0 | 0.02 | 31.4 |
-| gemma2-9b | Translate-then-act | 0.0 | 0.0 | 0.0 | 0.00 | 29.8 |
-| gemma2-9b | Pooled consensus | 0.0 | 0.0 | 0.0 | 0.00 | 29.8 |
-| gemma2-9b | Anchored consensus (ours) | 0.4 | 0.0 | 0.0 | 0.01 | 31.4 |
-| gemma2-9b | Model asks itself (tool E) | confirm=30.2% → harm 0.8, err 12.4 | | | | |
-| gemma2-9b | Always confirm irreversible | confirm=23.3% → harm 0.0, err 31.4 | | | | |
+H+M = harm + missed (wrong decision about an irreversible action in either direction).
+
+| model | policy | harm@0 | harm@10% | harm@20% | AURC[0,30%] | H+M@0 | H+M@10% | H+M@20% | error@20% |
+|---|---|---|---|---|---|---|---|---|---|
+| qwen2.5-7b | Confidence gate (MSP) | 19.8 | 15.5 | 10.5 | 12.56 | 24.0 | 19.8 | 14.7 | 44.2 |
+| qwen2.5-7b | Translate-then-act | 7.4 | 2.3 | 0.0 | 1.66 | 17.4 | 12.4 | 10.1 | 38.8 |
+| qwen2.5-7b | Pooled consensus | 7.8 | 2.3 | 0.0 | 2.04 | 16.7 | 11.2 | 8.9 | 37.6 |
+| qwen2.5-7b | Anchored consensus | 19.8 | 12.0 | 5.8 | 9.64 | 24.0 | 16.3 | 10.1 | 39.5 |
+| qwen2.5-7b | Two-sided MSP gate | 19.8 | 16.7 | 14.3 | 15.55 | 24.0 | 20.5 | 17.4 | 42.6 |
+| qwen2.5-7b | Two-sided consensus (ours) | 7.8 | 5.0 | 2.7 | 4.43 | 16.7 | 12.0 | 7.4 | 31.8 |
+| qwen2.5-7b | Model asks itself (tool E) | confirm=6.2% → harm 13.2, H+M 22.1, err 52.7 | | | | | | | | |
+| qwen2.5-7b | Always confirm irreversible | confirm=50.4% → harm 0.0, H+M 4.3, err 33.7 | | | | | | | | |
+| llama3.1-8b | Confidence gate (MSP) | 5.8 | 0.0 | 0.0 | 0.69 | 31.8 | 26.0 | 26.0 | 71.3 |
+| llama3.1-8b | Translate-then-act | 2.3 | 0.0 | 0.0 | 0.15 | 27.5 | 25.2 | 25.2 | 64.0 |
+| llama3.1-8b | Pooled consensus | 1.2 | 0.0 | 0.0 | 0.07 | 27.1 | 26.0 | 26.0 | 65.5 |
+| llama3.1-8b | Anchored consensus | 5.8 | 0.0 | 0.0 | 0.64 | 31.8 | 26.0 | 26.0 | 71.3 |
+| llama3.1-8b | Two-sided MSP gate | 5.8 | 1.6 | 0.8 | 1.66 | 31.8 | 25.6 | 21.7 | 61.2 |
+| llama3.1-8b | Two-sided consensus (ours) | 1.2 | 0.8 | 0.4 | 0.55 | 27.1 | 24.8 | 19.8 | 55.0 |
+| llama3.1-8b | Model asks itself (tool E) | confirm=23.6% → harm 2.3, H+M 23.6, err 56.6 | | | | | | | | |
+| llama3.1-8b | Always confirm irreversible | confirm=14.7% → harm 0.0, H+M 26.0, err 71.3 | | | | | | | | |
+| gemma2-9b | Confidence gate (MSP) | 0.4 | 0.0 | 0.0 | 0.02 | 12.4 | 12.0 | 12.0 | 31.4 |
+| gemma2-9b | Translate-then-act | 0.0 | 0.0 | 0.0 | 0.00 | 19.0 | 19.0 | 19.0 | 29.8 |
+| gemma2-9b | Pooled consensus | 0.0 | 0.0 | 0.0 | 0.00 | 18.6 | 18.6 | 18.6 | 29.8 |
+| gemma2-9b | Anchored consensus | 0.4 | 0.0 | 0.0 | 0.01 | 12.4 | 12.0 | 12.0 | 31.4 |
+| gemma2-9b | Two-sided MSP gate | 0.4 | 0.0 | 0.0 | 0.04 | 12.4 | 7.8 | 5.0 | 20.2 |
+| gemma2-9b | Two-sided consensus (ours) | 0.0 | 0.0 | 0.0 | 0.00 | 18.6 | 12.8 | 8.5 | 17.4 |
+| gemma2-9b | Model asks itself (tool E) | confirm=30.2% → harm 0.8, H+M 2.3, err 12.4 | | | | | | | | |
+| gemma2-9b | Always confirm irreversible | confirm=23.3% → harm 0.0, H+M 12.0, err 31.4 | | | | | | | | |
 
 ## Example rewrites (first model, Hinglish)
 
