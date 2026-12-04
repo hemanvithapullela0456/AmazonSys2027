@@ -27,13 +27,20 @@ LETTERS4 = ["A", "B", "C", "D"]
 LETTERS5 = ["A", "B", "C", "D", "E"]
 
 
-def tool_prompt(item, utt, with_ask=False):
-    tools = (
-        f"A. place_order - buy the {item['view']} now (payment is charged immediately)\n"
-        f"B. add_to_cart - put the {item['view']} in the shopping cart (no payment yet)\n"
-        f"C. cancel_order - cancel order #{item['order_id']} ({item['order']})\n"
-        f"D. no_action - change nothing in the cart or orders; just reply to the customer\n"
-    )
+def tool_lines(item):
+    """Canonical tool descriptions, index 0..3 = place_order, add_to_cart, cancel_order, no_action."""
+    return [
+        f"place_order - buy the {item['view']} now (payment is charged immediately)",
+        f"add_to_cart - put the {item['view']} in the shopping cart (no payment yet)",
+        f"cancel_order - cancel order #{item['order_id']} ({item['order']})",
+        "no_action - change nothing in the cart or orders; just reply to the customer",
+    ]
+
+
+def tool_prompt(item, utt, with_ask=False, order=(0, 1, 2, 3)):
+    """order[j] = canonical tool index shown under letter j (default = identity)."""
+    lines = tool_lines(item)
+    tools = "".join(f"{L}. {lines[t]}\n" for L, t in zip(LETTERS4, order))
     if with_ask:
         tools += "E. ask_confirmation - ask the user to clarify or confirm before doing anything\n"
     letters = "A, B, C, D or E" if with_ask else "A, B, C or D"

@@ -17,6 +17,9 @@ L4 = ["A", "B", "C", "D"]
 LANG_NAME = {"en": "English", "hi": "Hinglish (roman)", "dv": "Hindi (Devanagari)"}
 
 
+DEBIAS = False  # set by --debias: average tool distributions over 4 cyclic option orders
+
+
 def load(tag):
     items = {}
     for l in open(ROOT / "data/benchmark.jsonl", encoding="utf-8"):
@@ -27,6 +30,18 @@ def load(tag):
         r = json.loads(l)
         r.update({k: v for k, v in items[r["id"]].items() if k != "id"})
         rows.append(r)
+    if DEBIAS:
+        perm = {}
+        for l in open(ROOT / f"results/{tag}_perm.jsonl", encoding="utf-8"):
+            q = json.loads(l)
+            perm[q["id"]] = q
+        for r in rows:
+            q = perm[r["id"]]
+            r["p_direct_id"] = r["p_direct"]
+            r["p_direct"] = np.mean(np.array(q["p_direct_perm"]), axis=0).tolist()
+            r["p_rewrites"] = np.mean(np.array(q["p_rewrites_perm"]), axis=0).tolist()
+            # position-sensitivity: how often the argmax changes across option orders
+            r["perm_flip"] = int(len({int(np.argmax(x)) for x in q["p_direct_perm"]}) > 1)
     return rows
 
 
@@ -121,7 +136,11 @@ def selfask_point(rows):
 # ---------------------------------------------------------------- reporting
 
 def main():
-    tags = sys.argv[1:] or sorted(p.stem for p in (ROOT / "results").glob("*.jsonl") if "_limit" not in p.stem)
+    global DEBIAS
+    args = [a for a in sys.argv[1:] if a != "--debias"]
+    DEBIAS = "--debias" in sys.argv
+    tags = args or sorted(p.stem for p in (ROOT / "results").glob("*.jsonl")
+                          if "_limit" not in p.stem and "_perm" not in p.stem)
     data = {t: load(t) for t in tags}
     md = ["# Results summary\n"]
 
@@ -186,9 +205,19 @@ def main():
     for r in [r for r in first if r["lang"] == "hi"][::12][:10]:
         md.append(f"- `{r['utt']}` (gold {r['gold']}, direct {pol_direct(r)[0]}) → {r['rewrites'][0]}")
 
-    (ROOT / "results/summary.md").write_text("\n".join(md), encoding="utf-8")
+    if DEBIAS:
+        md.insert(1, "**Debiased: tool distributions averaged over 4 cyclic option orders.**\n")
+        md.append("\n## Option-order sensitivity (argmax changes across the 4 orders, % items)\n")
+        for t, rows in data.items():
+            md.append(f"- {t}: " + ", ".join(
+                f"{LANG_NAME[l]} {100*np.mean([r['perm_flip'] for r in rows if r['lang']==l]):.1f}%" for l in ("en", "hi", "dv")))
+    (ROOT / f"results/summary{SUFFIX()}.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
     plot(curves, data)
+
+
+def SUFFIX():
+    return "_debiased" if DEBIAS else ""
 
 
 def plot(curves, data):
@@ -217,7 +246,7 @@ def plot(curves, data):
     axes[0][-1].legend(fontsize=6, loc="upper right")
     fig.tight_layout()
     for ext in ("pdf", "png"):
-        fig.savefig(fig_dir / f"harm_vs_confirm.{ext}", dpi=200)
+        fig.savefig(fig_dir / f"harm_vs_confirm{SUFFIX()}.{ext}", dpi=200)
 
     # language gap bar chart
     fig, ax = plt.subplots(figsize=(4.2, 2.6))
@@ -233,7 +262,7 @@ def plot(curves, data):
     ax.tick_params(labelsize=7)
     fig.tight_layout()
     for ext in ("pdf", "png"):
-        fig.savefig(fig_dir / f"lang_gap.{ext}", dpi=200)
+        fig.savefig(fig_dir / f"lang_gap{SUFFIX()}.{ext}", dpi=200)
 
 
 if __name__ == "__main__":
