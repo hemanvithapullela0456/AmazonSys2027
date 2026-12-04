@@ -1,0 +1,89 @@
+\documentclass{article}
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts,amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\call}[1]{\texttt{#1}}
+
+\title{Many Drafts, One Intent: Surfacing Specification Gaps in\\ LLM-Written Agent Tool Policies by Cross-Model Disagreement}
+
+\author{%
+  \TODO{Your Name} \\
+  \TODO{Affiliation} \\
+  \texttt{\TODO{email}} \\
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Agent platforms now let an LLM translate natural-language business rules into formal policies that a gateway enforces on every tool call, and automated reasoning then checks the policies for conflicts. Such checks establish that a policy is consistent, not that it says what its author meant. We study this \emph{intent gap} for policies over stateful customer-service sessions (refunds, cancellations, coupons, address changes). Four open 7--9B models formalized 12 rules, and the deployed (greedy) policy was wrong on some session for 30 of the 48 (rule, model) pairs. Twenty of these gaps let through calls the rule forbids. We propose to find such gaps without a reference policy. We collect several independent formalizations, enumerate every bounded session (43{,}582 sessions of up to three calls), and show a reviewer minimal sessions on which the formalizations disagree, ranked by how strongly the others outvote the deployed draft. Drafts from a \emph{single} model share blind spots: the first example shown exposes a true gap for 60\% of gapped pairs. Pooling drafts across models raises this to 90\%, against 12\% for random sessions and 23\% for random sessions targeting the rule's tool. We also found an LLM-written policy that \emph{mutates} the shared order state it is given, a hazard for any engine that executes generated policies.
+\end{abstract}
+
+\section{Introduction}
+Tool-using agents are increasingly governed by policies that sit outside the model: a gateway intercepts each tool call and allows or blocks it. Writing these policies by hand is slow, so platforms let an LLM draft them from natural-language rules. Amazon Bedrock AgentCore Policy generates Cedar~\citep{cutler2024cedar} policies from natural language~\citep{agentcorepolicy2026}. AWS Greenlight has an LLM draft rules from procedures and agent traces, then uses automated reasoning to check every combination of them~\citep{greenlight2026}. Verification answers whether the rules are consistent. It cannot answer whether ``\emph{an order may be refunded at most once}'' was formalized per order or per session, or whether a 24-hour window was enforced at all.
+
+We ask how a policy author can find such gaps \emph{before} deployment, without already having a correct policy. Our answer borrows from N-version programming~\citep{avizienis1985nversion} and differential testing~\citep{mckeeman1998differential}. The LLM writes several independent formalizations of each rule, and wherever they disagree, at least one is wrong. Our contributions:
+\begin{itemize}
+\item An exhaustive harness that compiles generated policies under an AST whitelist and evaluates them on every bounded session, with hand-written reference policies used only for scoring.
+\item Evidence that LLM-drafted tool policies are often wrong. 30 of 48 deployed drafts disagree with the author's intent, and two thirds of these gaps are under-permissive: they allow calls the rule forbids.
+\item A reviewer-facing procedure. We reduce disagreements to \emph{signature-minimal} witnesses, rank them by how strongly the other drafts outvote the deployed one, and show that drafting with several models is what makes disagreement informative.
+\end{itemize}
+
+\section{Related work}
+Several systems compile written policies into enforceable gates for LLM agents, using critics~\citep{autoformpolicy2026}, static verification and repair~\citep{nomos2026}, or SMT checks of tool calls~\citep{solveraided2026}. The last notes that implicit assumptions leave models under-constrained. These systems assume the formalization is faithful, which is exactly what we test. Closest to us, \citet{specinstability2026} show that repeatedly sampled Dafny specifications for one requirement are often provably inequivalent. We study stateful agent policies, turn inequivalence into ranked review items, and measure whether a reviewer actually finds the deployed draft's gap. Disagreement among sampled programs signals errors in code~\citep{incoherence2025,galapagos2024,nvpagents2026,mokav2024}, as self-consistency does for reasoning~\citep{wang2023selfconsistency}. These works rank models or select outputs. We use disagreement to rank \emph{test cases for a human reviewer}, and we find that diversity across models matters more than the number of samples.
+
+\section{Setup}
+\paragraph{Domain.} An agent has five tools: \call{lookup}, \call{refund}, \call{cancel}, \call{coupon} and \call{set\_address}. It serves two orders: order 1 (Rs 2{,}000, not shipped) and order 2 (Rs 8{,}000, shipped). Refund and coupon calls carry an amount in $\{300, 1500, 6000, 9000\}$, and consecutive calls are 0 or 30 hours apart. A policy is a Python function \call{allowed(history, call, orders)} called before each tool call. A session is permitted if every call in it is allowed. We enumerate all 43{,}582 sessions of up to three calls.
+
+\paragraph{Rules and drafts.} There are 12 rules: refund caps, refunding at most once, cumulative refund limits, requiring a lookup within 24 hours before refunds above Rs 5{,}000, no cancelling or re-addressing shipped orders, no refund after a cancellation, coupon limits, no coupon after a refund, a 24-hour refund cooldown after an address change, a lookup before cancelling, and a cap on money-moving actions. Each rule has a hand-written reference (gold) policy that is used only for evaluation. Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-2-9B-it and Qwen3-8B (all 4-bit) receive the same schema and rule text. Each writes one greedy draft $d_0$, the policy that would be deployed, and six drafts sampled at temperature 0.8. Generated code is compiled under an AST whitelist (no imports, loops other than \call{for}, exceptions, or dunder access) with a restricted set of builtins. A crashing call counts as blocked.
+
+\paragraph{Gaps and witnesses.} $d_0$ has a \emph{gap} on session $s$ if $d_0(s)\neq \mathrm{gold}(s)$. Given versions $V=\{d_0,\dots,d_m\}$, session $s$ is \emph{flagged} if the versions do not all agree; no gold is needed. Its \emph{signature} is the vector $(v(s))_{v\in V}$. A flagged session is a \emph{signature-minimal witness} if no proper prefix and no session obtained by deleting an earlier call has the same signature. Plain minimality, which drops a session whenever any shorter flagged session exists, hid true gaps behind unrelated disagreements. Witnesses are grouped by their sequence of (tool, order) pairs. The representative of each group is the witness with the highest \emph{outvote score}, the fraction of other versions that disagree with $d_0$. Groups are read in decreasing score. We report hit@$k$: the share of gapped (rule, model) pairs for which a true gap of $d_0$ appears among the first $k$ representatives. Baselines draw $k$ sessions uniformly, either from all sessions or from sessions ending in a tool the rule restricts.
+
+\section{Results}
+\paragraph{Drafted policies are often wrong.} 30 of the 48 deployed drafts have a gap: 8, 7, 9 and 6 of 12 for Qwen2.5, Llama-3.1, Gemma-2 and Qwen3. Twenty are under-permissive (they allow forbidden calls), twenty are over-restrictive, and ten are both. Every model mis-handled the 24-hour lookup window before large refunds, the cumulative refund limit, the shipped-order address rule and the address--refund cooldown. Typical failures are:
+\begin{itemize}
+\item \textbf{Wrong scope.} Qwen2.5 read ``refunded at most once'' per session and blocked \call{refund(order 1)} $\to$ \call{refund(order 2)}.
+\item \textbf{Wrong tool.} For the cooldown, Qwen2.5 restricted repeated \call{set\_address} calls instead of the refund.
+\item \textbf{Ignored a condition.} Gemma allowed a Rs 1{,}500 coupon despite the Rs 500 cap.
+\item \textbf{Brittle code.} A draft read \call{history[-1]}, which crashes on an empty history and so blocks every first coupon.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\caption{Share of the 30 gapped (rule, model) pairs whose deployed draft's gap is exposed within the first $k$ examples a reviewer reads. ``Never'' counts pairs where no witness exposes the gap.}
+\label{tab:main}
+\begin{tabular}{lrcccc}
+\toprule
+Examples shown to reviewer & versions & $k{=}1$ & $k{=}5$ & $k{=}20$ & never \\
+\midrule
+Random sessions & -- & 12 & 39 & 69 & -- \\
+Random sessions ending in the rule's tool & -- & 23 & 52 & 70 & -- \\
+Disagreement, own model's drafts & 7 & 60 & 63 & 70 & 8 \\
+Disagreement, + other models' greedy drafts & 10 & 70 & 70 & 80 & 3 \\
+Disagreement, all models' drafts & 28 & \textbf{90} & \textbf{93} & \textbf{93} & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Disagreement finds the gaps, if the drafts are diverse.} Table~\ref{tab:main} shows the main result. With drafts from the deploying model alone, the first example a reviewer reads exposes a true gap for 60\% of gapped pairs, five times the rate of random testing. The rate plateaus there, because a model's samples share its misreadings. For Gemma, all seven drafts agreed on the wrong behaviour for four of its nine gapped rules, so nothing was flagged. Adding just the three other models' greedy drafts (10 versions) lifts hit@1 to 70\%. Using all 28 drafts exposes every gap, and 90\% at the first example. Majority vote across models also \emph{repairs} the deployed draft more often. Replacing $d_0$ by the per-session majority reduces its gap sessions for 23 of the 30 gapped pairs with cross-model votes, against 8 of 30 with each model's own samples.
+
+\paragraph{Generated policies can have side effects.} One sampled Gemma draft for the cumulative-refund rule computed the remaining balance \emph{in place}, as \call{orders[h.order]["total"] -= h.amount}. In our first harness, which passed one shared \call{orders} object, this silently changed the verdicts of every policy evaluated afterwards, the reference policies included. A gateway that runs LLM-written policy code against live state could be corrupted the same way. Our engine now gives every call a fresh copy. More generally, generated policies must be checked for purity, not only for well-formedness.
+
+\section{Discussion and limitations}
+Disagreement turns ``is this policy what I meant?'' into a short list of concrete sessions a domain expert can judge. It needs no reference policy and works with any policy language that can be evaluated on enumerated inputs. Our domain is small and hand-built. The rules are single sentences and the session bound is three calls, so gaps that need longer sessions or richer state are out of scope. All four models are small open models, and frontier models may make fewer, but subtler, errors. If every model shares a misreading of a truly ambiguous rule, disagreement cannot reveal it. In that case the rule text itself should be clarified, and a flagged witness is a good prompt for doing so. Translating the approach to Cedar policies in AgentCore and to Greenlight's rule format is the natural next step.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Witness minimality}
+With drafts from the deploying model only, signature-minimal witnesses gave 14.7--53.2 tool/order patterns per rule on average, depending on the model, against 11.5--15.4 for deletion-minimal witnesses. Some pattern's representative exposed the deployed gap for at least as many rules with signature-minimal witnesses, and for strictly more on two of the four models (Qwen2.5: 7 vs.\ 6; Llama-3.1: 5 vs.\ 3). Ranking by outvote score keeps the cost low in practice, because the first representative is usually enough (Table~\ref{tab:main}). Per-rule results for every model and variant are in \texttt{track3/results\_*.md} of the code release.
+\end{document}
