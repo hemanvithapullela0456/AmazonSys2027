@@ -76,7 +76,7 @@ def _perm(code):
     return _PERM_CACHE[code]
 
 
-def evaluate_tag(tag, others=()):
+def evaluate_tag(tag, others=(), others_greedy_only=False):
     """others: tags of OTHER models whose drafts join the version pool (heterogeneous N-version).
     The deployed draft d0 is always this model's greedy draft."""
     drafts = json.loads((HERE / "drafts" / f"{tag}.json").read_text(encoding="utf-8"))
@@ -86,7 +86,7 @@ def evaluate_tag(tag, others=()):
     for name, text, gold_fn in RULES:
         gold = permitted(gold_fn)
         perms, n_fail = [], 0
-        for code in drafts[name]["code"] + [c for d in extra for c in d[name]["code"]]:
+        for code in drafts[name]["code"] + [c for d in extra for c in (d[name]["code"][:1] if others_greedy_only else d[name]["code"])]:
             perms.append(_perm(code))
             n_fail += perms[-1] is None
         if perms[0] is None:  # deployed draft unusable: count as fully blocking (no utility)
@@ -147,12 +147,13 @@ def evaluate_tag(tag, others=()):
 
 
 def main():
-    cross = "--cross" in sys.argv
+    cross = "--cross" in sys.argv or "--cross-greedy" in sys.argv
+    greedy = "--cross-greedy" in sys.argv
     tags = [a for a in sys.argv[1:] if not a.startswith("--")]
     md = ["# Track 3: N-version disagreement search for spec gaps\n"]
     allrows = []
     for t in tags:
-        rows = evaluate_tag(t, [o for o in tags if o != t] if cross else ())
+        rows = evaluate_tag(t, [o for o in tags if o != t] if cross else (), greedy)
         allrows += rows
         md.append(f"\n## {t}\n")
         md.append("| rule | versions (fail) | d0 gap sessions (under/over) | detected | recall | under-recall "
@@ -188,7 +189,7 @@ def main():
         md.append(f"\nGapped (rule, model) pairs: {len(g)}; any flagged gap session: {100*np.mean([r['detected'] for r in g]):.0f}%; "
                   f"never surfaced by any witness: {sum(r['first_hit'] is None for r in g)} "
                   f"({', '.join(r['rule'] for r in g if r['first_hit'] is None)}).")
-    out = HERE / f"results_{'_'.join(tags)}{'_cross' if cross else ''}.md"
+    out = HERE / f"results_{'_'.join(tags)}{('_crossgreedy' if greedy else '_cross') if cross else ''}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
