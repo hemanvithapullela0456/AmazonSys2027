@@ -200,7 +200,7 @@ def main():
         n = 0
         for l in LANGS:
             rr = [r for rows in data.values() for r in rows if r["cat"] == c and r["lang"] == l]
-            n = len(rr) // max(1, len(data))
+            n = len(rr) // max(1, len(data)) if l == "en" else n
             cells.append(f"{100*evaluate(rr, pol_direct, 0.0)['error']:.1f}")
         md.append(f"| {c} | {n} | " + " | ".join(cells) + " |")
 
