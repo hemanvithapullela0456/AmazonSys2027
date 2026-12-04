@@ -40,3 +40,6 @@ Models: Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-2-9B-it and Qwen3-8B (
 
 ## Paper
 Compile `paper/main.tex` with pdfLaTeX, for example by uploading the `paper/` folder to Overleaf.
+
+## Track 3 (separate short paper): spec gaps in LLM-written agent tool policies
+See [track3/README.md](track3/README.md) and the draft paper `track3/paper/main.tex`. Several models each formalize 12 natural-language business rules (refunds, cancellations, coupons, address changes) as tool-call policies. We exhaustively search all 43,582 bounded sessions for places where the drafts disagree, and show a reviewer ranked minimal witnesses. 30/48 deployed drafts have a gap. The first witness shown exposes it for 90% of these with drafts from all four models, 60% with one model's own drafts, and 12% / 23% for random / targeted-random sessions.
