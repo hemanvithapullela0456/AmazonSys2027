@@ -42,20 +42,23 @@ def _deletions(s):
         yield tuple(s[:j]) + (merged,) + tuple(s[j + 2:])
 
 
-def minimal_witnesses(mask, S, parent):
+def minimal_witnesses(mask, S, parent, sig=None):
     """Flagged sessions that stay flagged only with all their calls: no flagged proper prefix and
-    no flagged session obtained by deleting an earlier call. These are what a reviewer reads."""
+    no flagged session obtained by deleting an earlier call. These are what a reviewer reads.
+    With sig (per-session disagreement signature = which versions permit it), a shorter session only
+    subsumes a longer one if it shows the SAME disagreement (signature-minimality)."""
     index = _index(S)
+    same = (lambda j, i: mask[j]) if sig is None else (lambda j, i: mask[j] and sig[j] == sig[i])
     idx = []
     for i in np.nonzero(mask)[0]:
         p, ok = parent[i], True
         while p >= 0:
-            if mask[p]:
+            if same(p, i):
                 ok = False
                 break
             p = parent[p]
         if ok:
-            ok = not any(mask[index[d]] for d in _deletions(S[i]) if d in index)
+            ok = not any(same(index[d], i) for d in _deletions(S[i]) if d in index)
         if ok:
             idx.append(i)
     return idx
@@ -82,22 +85,50 @@ def evaluate_tag(tag):
         under, over = d0 & ~gold, ~d0 & gold
         F = ~(P.all(0) | (~P).all(0))
         maj = P.mean(0) > 0.5
-        wit = minimal_witnesses(F, S, parent)
-        # group witnesses into patterns (tool/order sequence, ignoring amounts and timing):
-        # a reviewer reads one example per pattern
-        pats = {}
-        for i in wit:
-            pats.setdefault(tuple((c.tool, c.order) for c in S[i]), []).append(i)
-        hit_pats = [k for k, v in pats.items() if any(G[i] for i in v)]
-        hit_wit = [next(i for i in pats[k] if G[i]) for k in hit_pats]
-        budget = len(pats)
+        sig = np.packbits(P, axis=0).T.copy().view(np.uint8)
+        sig = [bytes(r) for r in sig]
+        # a reviewer reads ONE representative per pattern (tool/order sequence, ignoring amounts and
+        # timing) and spots the gap only if that representative exhibits it
+        def review(wit):
+            pats = {}
+            for i in wit:
+                pats.setdefault(tuple((c.tool, c.order) for c in S[i]), []).append(i)
+            reps = [v[0] for v in pats.values()]
+            hits = [i for i in reps if G[i]]
+            return len(pats), len(hits), hits
+        budget, n_hit_del, hits_del = review(minimal_witnesses(F, S, parent))
+        budget_sig, n_hit_sig, hits_sig = review(minimal_witnesses(F, S, parent, sig))
+        # ranked review: score each signature-minimal witness by how strongly the other versions
+        # outvote the deployed draft (fraction disagreeing with d0); one representative per pattern,
+        # patterns read in descending score (ties: shorter first). Gap found within the top-k reads?
+        others = P[1:] if len(P) > 1 else P
+        vote = (others != d0[None, :]).mean(0)
+        best = {}
+        for i in minimal_witnesses(F, S, parent, sig):
+            k = tuple((c.tool, c.order) for c in S[i])
+            if k not in best or (vote[i], -len(S[i])) > (vote[best[k]], -len(S[best[k]])):
+                best[k] = i
+        ranked = sorted(best.values(), key=lambda i: (-vote[i], len(S[i]), i))
+        # targeted-random baseline: sessions ending in a tool the rule restricts (known from the rule text;
+        # derived here as tools whose final call gold ever blocks)
+        last = np.array([x[-1].tool for x in S])
+        blocked_last = np.zeros(len(S), dtype=bool)
+        blocked_last[parent < 0] = ~gold[parent < 0]
+        has_par = parent >= 0
+        blocked_last[has_par] = gold[parent[has_par]] & ~gold[has_par]
+        tgt = np.isin(last, np.unique(last[blocked_last]))
+        gap_rate_tgt = float(G[tgt].mean()) if tgt.any() else 0.0
+        first_hit = next((r + 1 for r, i in enumerate(ranked) if G[i]), None)
+        hit_wit = [i for i in ranked if G[i]][:1] or hits_sig or hits_del
         p_rand = 1 - (1 - G.mean()) ** budget if budget else 0.0
+        p_rand_sig = 1 - (1 - G.mean()) ** budget_sig if budget_sig else 0.0
         rows.append(dict(
             rule=name, n_versions=len(P), n_fail=n_fail,
             gap=int(G.any()), under=int(under.sum()), over=int(over.sum()),
             detected=int((G & F).any()), recall=float((G & F).sum() / G.sum()) if G.any() else float("nan"),
             under_recall=float((under & F).sum() / under.sum()) if under.any() else float("nan"),
-            flagged=int(F.sum()), witnesses=len(pats), witness_hits=len(hit_pats),
+            flagged=int(F.sum()), witnesses=budget, witness_hits=n_hit_del,
+            witnesses_sig=budget_sig, first_hit=first_hit, gap_rate=float(G.mean()), gap_rate_tgt=gap_rate_tgt, witness_hits_sig=n_hit_sig, p_random_sig=float(p_rand_sig),
             maj_gap=int((maj != gold).sum()), d0_gap=int(G.sum()), p_random=float(p_rand),
             example=" -> ".join(str(c) for c in S[hit_wit[0]]) if hit_wit else ""))
     return rows
@@ -112,23 +143,38 @@ def main():
         allrows += rows
         md.append(f"\n## {t}\n")
         md.append("| rule | versions (fail) | d0 gap sessions (under/over) | detected | recall | under-recall "
-                  "| patterns to review (with true gap) | majority gap | random@budget | example witness |")
-        md.append("|---|---|---|---|---|---|---|---|---|---|")
+                  "| patterns to review (rep. shows gap) | sig-minimal patterns (rep. shows gap) | majority gap "
+                  "| random@budget | example witness |")
+        md.append("|---|---|---|---|---|---|---|---|---|---|---|")
         for r in rows:
             md.append(f"| {r['rule']} | {r['n_versions']} ({r['n_fail']}) | {r['d0_gap']} ({r['under']}/{r['over']}) | "
                       f"{'yes' if r['detected'] else ('-' if not r['gap'] else 'NO')} | {r['recall']:.2f} | "
-                      f"{r['under_recall']:.2f} | {r['witnesses']} ({r['witness_hits']}) | {r['maj_gap']} | "
+                      f"{r['under_recall']:.2f} | {r['witnesses']} ({r['witness_hits']}) | "
+                      f"{r['witnesses_sig']} ({r['witness_hits_sig']}) | {r['maj_gap']} | "
                       f"{r['p_random']:.2f} | {r['example']} |")
         g = [r for r in rows if r["gap"]]
         md.append(f"\nRules whose deployed draft has a gap: {len(g)}/{len(rows)}; detected by disagreement: "
-                  f"{sum(r['detected'] for r in g)}/{len(g)}; mean patterns to review: "
-                  f"{np.mean([r['witnesses'] for r in rows]):.1f}; majority-vote reduces gap sessions on "
+                  f"{sum(r['detected'] for r in g)}/{len(g)}; surfaced to a reviewer (deletion-minimal / "
+                  f"signature-minimal): {sum(r['witness_hits'] > 0 for r in g)}/{sum(r['witness_hits_sig'] > 0 for r in g)}"
+                  f"; mean patterns to review: "
+                  f"{np.mean([r['witnesses'] for r in rows]):.1f} / {np.mean([r['witnesses_sig'] for r in rows]):.1f}; majority-vote reduces gap sessions on "
                   f"{sum(r['maj_gap'] < r['d0_gap'] for r in g)}/{len(g)} gapped rules.")
     g = [r for r in allrows if r["gap"]]
-    if len(tags) > 1 and g:
-        md.append(f"\n## Overall\nGapped (rule, model) pairs: {len(g)}; detected: {sum(r['detected'] for r in g)} "
-                  f"({100*np.mean([r['detected'] for r in g]):.0f}%); random testing with the same budget: "
-                  f"{100*np.mean([r['p_random'] for r in g]):.0f}% expected.")
+    if g:
+        md.append("\n## Ranked review: gap surfaced within the first k examples read\n")
+        md.append("Disagreement witnesses are signature-minimal, one per tool/order pattern, ranked by the fraction "
+                  "of other versions that outvote the deployed draft. Random = k sessions drawn uniformly from the "
+                  "bounded session space (expected detection 1-(1-gap rate)^k), averaged over gapped (rule, model) pairs.\n")
+        md.append("| k | N-version ranked | random sessions | random sessions ending in the rule's tool |")
+        md.append("|---|---|---|---|")
+        for k in (1, 3, 5, 10, 20):
+            ours = np.mean([r["first_hit"] is not None and r["first_hit"] <= k for r in g])
+            rnd = np.mean([1 - (1 - r["gap_rate"]) ** k for r in g])
+            tg = np.mean([1 - (1 - r["gap_rate_tgt"]) ** k for r in g])
+            md.append(f"| {k} | {100*ours:.0f}% | {100*rnd:.0f}% | {100*tg:.0f}% |")
+        md.append(f"\nGapped (rule, model) pairs: {len(g)}; any flagged gap session: {100*np.mean([r['detected'] for r in g]):.0f}%; "
+                  f"never surfaced by any witness: {sum(r['first_hit'] is None for r in g)} "
+                  f"({', '.join(r['rule'] for r in g if r['first_hit'] is None)}).")
     out = HERE / f"results_{'_'.join(tags)}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
