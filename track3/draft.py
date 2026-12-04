@@ -42,6 +42,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--n", type=int, default=6)
+    ap.add_argument("--para", action="store_true", help="use paraphrased rule texts (rules_para.py)")
     args = ap.parse_args()
     torch.manual_seed(0)
     tok = AutoTokenizer.from_pretrained(args.model)
@@ -53,7 +54,11 @@ def main():
     kw = {"enable_thinking": False} if "qwen3" in args.model.lower() else {}
     out = {}
     t0 = time.time()
+    if args.para:
+        from rules_para import PARA
     for name, text, _ in RULES:
+        if args.para:
+            text = PARA[name]
         chat = tok.apply_chat_template([{"role": "user", "content": prompt(text)}], tokenize=False,
                                        add_generation_prompt=True, **kw)
         enc = tok([chat], return_tensors="pt", add_special_tokens=False).to(model.device)

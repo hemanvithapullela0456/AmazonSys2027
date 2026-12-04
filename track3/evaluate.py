@@ -152,8 +152,15 @@ def main():
     tags = [a for a in sys.argv[1:] if not a.startswith("--")]
     md = ["# Track 3: N-version disagreement search for spec gaps\n"]
     allrows = []
+    with_para = "--with-para" in sys.argv    # pool = own drafts + own drafts from paraphrased rule text
+    one_other = "--one-other" in sys.argv    # pool = own drafts + ONE other model's drafts (avg over partners)
     for t in tags:
-        rows = evaluate_tag(t, [o for o in tags if o != t] if cross else (), greedy)
+        if with_para:
+            rows = evaluate_tag(t, [f"{t}_para"])
+        elif one_other:
+            rows = [r for o in tags if o != t for r in evaluate_tag(t, [o])]
+        else:
+            rows = evaluate_tag(t, [o for o in tags if o != t] if cross else (), greedy)
         allrows += rows
         md.append(f"\n## {t}\n")
         md.append("| rule | versions (fail) | d0 gap sessions (under/over) | detected | recall | under-recall "
@@ -189,7 +196,7 @@ def main():
         md.append(f"\nGapped (rule, model) pairs: {len(g)}; any flagged gap session: {100*np.mean([r['detected'] for r in g]):.0f}%; "
                   f"never surfaced by any witness: {sum(r['first_hit'] is None for r in g)} "
                   f"({', '.join(r['rule'] for r in g if r['first_hit'] is None)}).")
-    out = HERE / f"results_{'_'.join(tags)}{('_crossgreedy' if greedy else '_cross') if cross else ''}.md"
+    out = HERE / f"results_{'_'.join(tags)}{('_crossgreedy' if greedy else '_cross') if cross else ''}{'_withpara' if with_para else ''}{'_oneother' if one_other else ''}.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
