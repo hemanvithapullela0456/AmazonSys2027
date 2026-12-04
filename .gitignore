@@ -13,3 +13,5 @@ paper/*.fdb_latexmk
 paper/*.fls
 run_all.log
 results_smoke.log
+run_perms.log
+run_v2.log

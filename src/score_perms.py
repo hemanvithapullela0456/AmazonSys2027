@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from run_model import ROOT, LETTERS4, tool_prompt, score_letters  # noqa: E402  (sets env vars)
+from config import DATA, RES  # noqa: E402
 
 import torch  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
@@ -37,8 +38,8 @@ def main():
     ap.add_argument("--bs", type=int, default=16)
     args = ap.parse_args()
 
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(ROOT / "data/benchmark.jsonl", encoding="utf-8")}
-    cached = [json.loads(l) for l in open(ROOT / f"results/{args.tag}.jsonl", encoding="utf-8")]
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(DATA, encoding="utf-8")}
+    cached = [json.loads(l) for l in open(RES / f"{args.tag}.jsonl", encoding="utf-8")]
 
     tok = AutoTokenizer.from_pretrained(args.model)
     tok.padding_side = "left"
@@ -70,7 +71,7 @@ def main():
             p_rw[i].append(rw[i])
         print(f"[{args.tag}-perm] order {order} done", flush=True)
 
-    with open(ROOT / f"results/{args.tag}_perm.jsonl", "w", encoding="utf-8") as f:
+    with open(RES / f"{args.tag}_perm.jsonl", "w", encoding="utf-8") as f:
         for c, d, r in zip(cached, p_direct, p_rw):
             f.write(json.dumps(dict(id=c["id"], p_direct_perm=d, p_rewrites_perm=r)) + "\n")
     print(f"[{args.tag}-perm] done", flush=True)

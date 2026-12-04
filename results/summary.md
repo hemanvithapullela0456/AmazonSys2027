@@ -13,7 +13,7 @@ Cells: error / harm (unwanted irreversible) / missed (requested irreversible not
 
 ## Always-act error rate (%) by phenomenon, pooled over models
 
-| category | n/lang | English | Hinglish | Devanagari |
+| category | n/lang | English | Hinglish (roman) | Hindi (Devanagari) |
 |---|---|---|---|---|
 | ambiguous | 12 | 81.2 | 93.8 | 93.8 |
 | cart | 6 | 0.0 | 0.0 | 0.0 |

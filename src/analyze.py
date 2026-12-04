@@ -14,7 +14,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 IRREV = {"A", "C"}
 L4 = ["A", "B", "C", "D"]
-LANG_NAME = {"en": "English", "hi": "Hinglish (roman)", "dv": "Hindi (Devanagari)"}
+LANG_NAME = {"en": "English", "hi": "Hinglish (roman)", "dv": "Hindi (Devanagari)", "te": "Tenglish (roman)"}
+sys.path.insert(0, str(Path(__file__).parent))
+from config import DATA, RES, V2  # noqa: E402
+LANGS = ("en", "hi", "dv", "te") if V2 else ("en", "hi", "dv")
+LANG_COL = {"en": "#4C72B0", "hi": "#DD8452", "dv": "#55A868", "te": "#8172B3"}
 
 
 DEBIAS = False  # set by --debias: average tool distributions over 4 cyclic option orders
@@ -22,17 +26,17 @@ DEBIAS = False  # set by --debias: average tool distributions over 4 cyclic opti
 
 def load(tag):
     items = {}
-    for l in open(ROOT / "data/benchmark.jsonl", encoding="utf-8"):
+    for l in open(DATA, encoding="utf-8"):
         r = json.loads(l)
         items[r["id"]] = r
     rows = []
-    for l in open(ROOT / f"results/{tag}.jsonl", encoding="utf-8"):
+    for l in open(RES / f"{tag}.jsonl", encoding="utf-8"):
         r = json.loads(l)
         r.update({k: v for k, v in items[r["id"]].items() if k != "id"})
         rows.append(r)
     if DEBIAS:
         perm = {}
-        for l in open(ROOT / f"results/{tag}_perm.jsonl", encoding="utf-8"):
+        for l in open(RES / f"{tag}_perm.jsonl", encoding="utf-8"):
             q = json.loads(l)
             perm[q["id"]] = q
         for r in rows:
@@ -167,7 +171,7 @@ def main():
     global DEBIAS
     args = [a for a in sys.argv[1:] if a != "--debias"]
     DEBIAS = "--debias" in sys.argv
-    tags = args or sorted(p.stem for p in (ROOT / "results").glob("*.jsonl")
+    tags = args or sorted(p.stem for p in RES.glob("*.jsonl")
                           if "_limit" not in p.stem and "_perm" not in p.stem)
     data = {t: load(t) for t in tags}
     md = ["# Results summary\n"]
@@ -175,11 +179,11 @@ def main():
     # Table 1: direct (no confirmation) accuracy and harmful-action rate by language
     md.append("## Always-act agent: error and harmful irreversible action rate by language\n")
     md.append("Cells: error / harm (unwanted irreversible) / missed (requested irreversible not done) / side (unrequested add_to_cart), all % of items.\n")
-    md.append("| model | " + " | ".join(f"{LANG_NAME[l]}" for l in ("en", "hi", "dv")) + " | letter mass |")
-    md.append("|---|---|---|---|---|")
+    md.append("| model | " + " | ".join(f"{LANG_NAME[l]}" for l in LANGS) + " | letter mass |")
+    md.append("|---" * (len(LANGS) + 2) + "|")
     for t, rows in data.items():
         cells = []
-        for l in ("en", "hi", "dv"):
+        for l in LANGS:
             rr = [r for r in rows if r["lang"] == l]
             e = evaluate(rr, pol_direct, 0.0)
             cells.append(f"{100*e['error']:.1f} / {100*e['harm']:.1f} / {100*e['missed']:.1f} / {100*e['side']:.1f}")
@@ -189,12 +193,12 @@ def main():
     # Table 2: error by phenomenon (always-act), per language, pooled over models
     md.append("\n## Always-act error rate (%) by phenomenon, pooled over models\n")
     cats = sorted({r["cat"] for rows in data.values() for r in rows})
-    md.append("| category | n/lang | English | Hinglish | Devanagari |")
-    md.append("|---|---|---|---|---|")
+    md.append("| category | n/lang | " + " | ".join(LANG_NAME[l] for l in LANGS) + " |")
+    md.append("|---" * (len(LANGS) + 2) + "|")
     for c in cats:
         cells = []
         n = 0
-        for l in ("en", "hi", "dv"):
+        for l in LANGS:
             rr = [r for rows in data.values() for r in rows if r["cat"] == c and r["lang"] == l]
             n = len(rr) // max(1, len(data))
             cells.append(f"{100*evaluate(rr, pol_direct, 0.0)['error']:.1f}")
@@ -232,6 +236,18 @@ def main():
         curves[t]["_selfask"] = sa
         curves[t]["_always"] = ac
 
+    if "te" in LANGS:
+        te_frames = {r["frame"] for rows in data.values() for r in rows if r["lang"] == "te"}
+        md.append("\n## Matched frames with a Tenglish version (always act): harm / missed / error %\n")
+        md.append("| model | " + " | ".join(LANG_NAME[l] for l in LANGS) + " |")
+        md.append("|---" * (len(LANGS) + 1) + "|")
+        for t, rows in data.items():
+            cells = []
+            for l in LANGS:
+                e = evaluate([r for r in rows if r["lang"] == l and r["frame"] in te_frames], pol_direct, 0.0)
+                cells.append(f"{100*e['harm']:.1f} / {100*e['missed']:.1f} / {100*e['error']:.1f}")
+            md.append(f"| {t} | " + " | ".join(cells) + " |")
+
     # Rewrite examples (qualitative)
     md.append("\n## Example rewrites (first model, Hinglish)\n")
     first = next(iter(data.values()))
@@ -243,8 +259,8 @@ def main():
         md.append("\n## Option-order sensitivity (argmax changes across the 4 orders, % items)\n")
         for t, rows in data.items():
             md.append(f"- {t}: " + ", ".join(
-                f"{LANG_NAME[l]} {100*np.mean([r['perm_flip'] for r in rows if r['lang']==l]):.1f}%" for l in ("en", "hi", "dv")))
-    (ROOT / f"results/summary{SUFFIX()}.md").write_text("\n".join(md), encoding="utf-8")
+                f"{LANG_NAME[l]} {100*np.mean([r['perm_flip'] for r in rows if r['lang']==l]):.1f}%" for l in LANGS))
+    (RES / f"summary{SUFFIX()}.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
     plot(curves, data, hm_curves)
 
@@ -257,7 +273,7 @@ def plot(curves, data, hm_curves):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig_dir = ROOT / "paper/figures"
+    fig_dir = ROOT / ("paper/figures/v2" if V2 else "paper/figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
     styles = {"Confidence gate (MSP)": ("#888888", "--"),
               "Two-sided MSP gate": ("#555555", ":"),
@@ -296,10 +312,11 @@ def plot(curves, data, hm_curves):
     # language gap: unwanted (solid) + missed (hatched) irreversible decisions, always-act agent
     fig, ax = plt.subplots(figsize=(5.0, 2.3))
     tags = list(data)
-    w = 0.26
-    for j, (l, col) in enumerate((("en", "#4C72B0"), ("hi", "#DD8452"), ("dv", "#55A868"))):
+    w = 0.8 / len(LANGS)
+    for j, l in enumerate(LANGS):
+        col = LANG_COL[l]
         ev = [evaluate([r for r in data[t] if r["lang"] == l], pol_direct, 0.0) for t in tags]
-        x = np.arange(len(tags)) + (j - 1) * w
+        x = np.arange(len(tags)) + (j - (len(LANGS) - 1) / 2) * w
         harm = [100 * e["harm"] for e in ev]
         miss = [100 * e["missed"] for e in ev]
         ax.bar(x, harm, w, color=col, label=f"{LANG_NAME[l]}")

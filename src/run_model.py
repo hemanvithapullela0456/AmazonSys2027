@@ -23,6 +23,9 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(Path(__file__).parent))
+from config import DATA, RES, LANG_DESC, REWRITE_LANGS  # noqa: E402
 LETTERS4 = ["A", "B", "C", "D"]
 LETTERS5 = ["A", "B", "C", "D", "E"]
 
@@ -46,7 +49,7 @@ def tool_prompt(item, utt, with_ask=False, order=(0, 1, 2, 3)):
     letters = "A, B, C, D or E" if with_ask else "A, B, C or D"
     return (
         "You are a voice shopping assistant for an Indian e-commerce app. "
-        "Customers speak English, Hindi, or Hinglish (code-mixed Hindi-English). "
+        f"Customers speak {LANG_DESC}. "
         "Pick exactly one tool to call in response to the customer's latest utterance.\n\n"
         "Context:\n"
         f"- Product the customer is viewing: {item['view']} (price ₹{item['view_price']})\n"
@@ -134,7 +137,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 
-    items = [json.loads(l) for l in open(ROOT / "data/benchmark.jsonl", encoding="utf-8")]
+    items = [json.loads(l) for l in open(DATA, encoding="utf-8")]
     if args.limit:
         items = items[:args.limit]
 
@@ -163,8 +166,8 @@ def main():
     for (i, _), s in zip(flat, flat_scores):
         p_rw[i].append(s["p"])
 
-    out_dir = ROOT / "results"
-    out_dir.mkdir(exist_ok=True)
+    out_dir = RES
+    out_dir.mkdir(parents=True, exist_ok=True)
     suffix = f"_limit{args.limit}" if args.limit else ""
     with open(out_dir / f"{args.tag}{suffix}.jsonl", "w", encoding="utf-8") as f:
         for it, d, s, rs, pr in zip(items, direct, selfask, rewrites, p_rw):
@@ -173,7 +176,7 @@ def main():
                 p_direct=d["p"], mass_direct=d["mass"],
                 p_selfask=s["p"], mass_selfask=s["mass"],
                 rewrites=rs, p_rewrites=pr), ensure_ascii=False) + "\n")
-    print(f"[{args.tag}] done in {time.time()-t0:.0f}s -> results/{args.tag}{suffix}.jsonl", flush=True)
+    print(f"[{args.tag}] done in {time.time()-t0:.0f}s -> {out_dir}/{args.tag}{suffix}.jsonl", flush=True)
 
 
 if __name__ == "__main__":
