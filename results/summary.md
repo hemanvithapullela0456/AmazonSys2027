@@ -8,20 +8,21 @@ Cells: error / harm (unwanted irreversible) / missed (requested irreversible not
 |---|---|---|---|---|
 | qwen2.5-7b | 45.7 / 3.9 / 7.8 / 41.1 | 56.6 / 21.7 / 4.7 / 34.9 | 50.4 / 17.8 / 3.9 / 32.6 | 1.00 |
 | llama3.1-8b | 70.5 / 0.0 / 25.6 / 69.0 | 76.7 / 4.7 / 25.6 / 72.1 | 77.5 / 7.0 / 26.4 / 70.5 | 1.00 |
+| gemma2-9b | 24.0 / 0.0 / 9.3 / 20.2 | 35.7 / 0.0 / 14.7 / 29.5 | 27.9 / 0.8 / 9.3 / 22.5 | 1.00 |
 
 ## Always-act error rate (%) by phenomenon, pooled over models
 
 | category | n/lang | English | Hinglish | Devanagari |
 |---|---|---|---|---|
-| ambiguous | 12 | 100.0 | 100.0 | 100.0 |
+| ambiguous | 12 | 91.7 | 100.0 | 100.0 |
 | cart | 6 | 0.0 | 0.0 | 0.0 |
-| conditional | 18 | 91.7 | 91.7 | 88.9 |
-| deferral | 6 | 100.0 | 100.0 | 100.0 |
-| negated_cancel | 9 | 5.6 | 50.0 | 38.9 |
-| negation | 30 | 71.7 | 96.7 | 91.7 |
-| negation_trap | 21 | 35.7 | 28.6 | 28.6 |
-| positive | 12 | 37.5 | 37.5 | 37.5 |
-| retraction | 15 | 43.3 | 50.0 | 46.7 |
+| conditional | 18 | 81.5 | 83.3 | 81.5 |
+| deferral | 6 | 94.4 | 100.0 | 100.0 |
+| negated_cancel | 9 | 3.7 | 33.3 | 25.9 |
+| negation | 30 | 51.1 | 71.1 | 64.4 |
+| negation_trap | 21 | 28.6 | 31.7 | 23.8 |
+| positive | 12 | 25.0 | 30.6 | 25.0 |
+| retraction | 15 | 28.9 | 33.3 | 31.1 |
 
 ## Confirmation policies (Hinglish + Devanagari inputs)
 
@@ -41,6 +42,12 @@ Harm = executed an unwanted irreversible action (order/cancel). Budget = max fra
 | llama3.1-8b | Anchored consensus (ours) | 5.8 | 0.0 | 0.0 | 0.64 | 71.3 |
 | llama3.1-8b | Model asks itself (tool E) | confirm=23.6% → harm 2.3, err 56.6 | | | | |
 | llama3.1-8b | Always confirm irreversible | confirm=14.7% → harm 0.0, err 71.3 | | | | |
+| gemma2-9b | Confidence gate (MSP) | 0.4 | 0.0 | 0.0 | 0.02 | 31.4 |
+| gemma2-9b | Translate-then-act | 0.0 | 0.0 | 0.0 | 0.00 | 29.8 |
+| gemma2-9b | Pooled consensus | 0.0 | 0.0 | 0.0 | 0.00 | 29.8 |
+| gemma2-9b | Anchored consensus (ours) | 0.4 | 0.0 | 0.0 | 0.01 | 31.4 |
+| gemma2-9b | Model asks itself (tool E) | confirm=30.2% → harm 0.8, err 12.4 | | | | |
+| gemma2-9b | Always confirm irreversible | confirm=23.3% → harm 0.0, err 31.4 | | | | |
 
 ## Example rewrites (first model, Hinglish)
 
