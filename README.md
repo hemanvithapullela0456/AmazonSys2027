@@ -7,9 +7,15 @@ Poster submission for the **Amazon Trusted AI Symposium 2027** (New Delhi, 18 Fe
 How often do LLM agents misread Hinglish commands such as *"order mat karo"* (don't order), *"ruko mat, order karo"* (don't wait, order it) or *"order kar do… nahi ruko, rehne do"* (order it… no wait, leave it), and when should the agent ask before acting?
 
 **Contributions**
-1. **HinglishActs benchmark**: 43 intent frames × 3 products × {English, romanized Hinglish, Devanagari} = 387 items. It covers late negation, negation traps (positive commands containing negation words), self-correction, price conditions, cart vs. order, deferral and hesitation.
+1. **HinglishActs benchmark**: 40 intent frames (37 fixed + 3 price-conditional, each conditional instantiated at two thresholds) × 3 products × {English, romanized Hinglish, Devanagari} = 387 items. It covers late negation, negation traps (positive commands containing negation words), self-correction, price conditions, cart vs. order, deferral and hesitation.
 2. **Harm-vs-friction evaluation**: unwanted irreversible actions plotted against the rate of confirmation questions.
-3. **Cross-view consensus gating** (training-free): the agent restates the command in canonical English K+1 times and pools the tool distributions. It confirms only when the action is irreversible *and* the views disagree.
+3. **Two-sided cross-view consensus gating** (training-free): the agent restates the command in plain English K+1 times and pools its tool distributions over these views. It asks the user to confirm when the pooled decision "should I place or cancel an order?" is uncertain, in either direction, so it also asks before skipping an order the user may have wanted.
+
+**Headline results** (4 open models; cluster bootstrap over intent frames):
+- Unwanted orders or cancellations: English 3.0% → Hinglish 10.8% / Devanagari 9.0% (gap +7.8 pts, 95% CI [3.7, 12.3]).
+- At a 20% confirmation budget, wrong irreversible decisions: confidence gate 17.1% → ours 12.1% (−5.1 pts, 95% CI [−8.1, −2.3]).
+
+`src/bootstrap.py` computes the confidence intervals; `run_perms.sh` and `src/score_perms.py` re-run scoring with the answer options in different orders, to rule out a preference for particular letters.
 
 ## Layout
 ```

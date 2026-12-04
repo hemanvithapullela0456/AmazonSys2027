@@ -1,1 +1,2 @@
 W1204 19:39:20.464000 79288 Lib\site-packages\torch\utils\flop_counter.py:113] triton not found; flop counting will not work for triton kernels
+[qwen2.5-7b-perm] order (1, 2, 3, 0) done
