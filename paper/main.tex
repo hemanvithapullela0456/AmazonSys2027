@@ -1,0 +1,89 @@
+\documentclass{article}
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts,amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+% Devanagari examples are rendered as images or transliterated; to typeset them
+% directly, compile with XeLaTeX + fontspec + a Devanagari font (see README).
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\hing}[1]{\textit{``#1''}}
+
+\title{``Order mat karo'': Unwanted Irreversible Actions by \\ Code-Mixed Voice Shopping Agents, and When to Ask}
+
+\author{%
+  \TODO{Your Name} \\
+  \TODO{Affiliation} \\
+  \texttt{\TODO{email}} \\
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Voice assistants such as Alexa+ now take Hindi and Hinglish (code-mixed Hindi--English) commands in India and act on them: they place orders, cancel them, and pick substitutes. In Hinglish, negation particles (\emph{mat}, \emph{nahi}, \emph{na}) often come late in the sentence, speakers correct themselves mid-utterance (\hing{order kar do\ldots nahi ruko, rehne do}), and conditions are attached to a purchase (\hing{tabhi order karna agar Rs.\,500 se kam ho}). Each of these can flip what the user wants. We introduce \textsc{HinglishActs}, a parallel English / romanized Hinglish / Devanagari benchmark of 129 shopping intents labelled with the correct tool call. We use it to measure how often open LLM agents take an \emph{unwanted irreversible action}. \TODO{headline finding, e.g.\ agents err X$\times$ more often on Hinglish than on the same intents in English}. We then propose \emph{cross-view consensus gating}: the agent restates the command in canonical English several times, and asks the user to confirm only when the action is irreversible and the views disagree. \TODO{headline: at a 10\% confirmation budget, gating reduces unwanted irreversible actions by Y\% relative to confidence-based gating}.
+\end{abstract}
+
+\section{Introduction}
+Agentic assistants are moving from answering questions to taking actions with real consequences. When Alexa+ launched in India in September 2026, it supported English, Hindi and Hinglish, including switching language within a sentence, and could confirm orders, propose substitutes and order gifts~\citep{alexaplusindia2026}. A misunderstood utterance in this setting is no longer a wrong answer. It is a purchase the customer did not want, or a cancelled order they still needed. AWS researchers have described the resulting dilemma: without proper safeguards an agent ``is either going to play conservative or take actions that we deem very risky''~\citep{fortune2026agents}. An independent review of Amazon's safety evaluations likewise found that multilingual coverage was uneven across risk categories~\citep{amazon2026averi}.
+
+We study this trade-off in the setting that motivates it: Hindi--English code-mixed commands, given to a shopping agent that can take \emph{irreversible} actions. Our contributions are:
+(i) \textbf{\textsc{HinglishActs}}, a benchmark of parallel English, romanized-Hinglish and Devanagari commands. It targets phenomena that flip what the user wants: late negation, ``negation traps'' (positive commands containing \emph{mat}/\emph{nahi}, e.g.\ \hing{ruko mat, order karo}), self-correction, conditions on price, deferral, and genuine hesitation (\S\ref{sec:bench});
+(ii) a \textbf{harm-vs-friction evaluation} that counts unwanted irreversible actions against how often the agent interrupts the user to ask for confirmation (\S\ref{sec:method});
+(iii) \textbf{cross-view consensus gating}, a training-free method that uses agreement between the raw utterance and canonical English restatements of it as a confidence signal for when to ask (\S\ref{sec:method}); and
+(iv) an evaluation of four open LLMs (\S\ref{sec:results}).
+
+\section{The \textsc{HinglishActs} Benchmark}\label{sec:bench}
+\paragraph{Task.} The agent sees a context (a product being viewed, with its price, and an existing unshipped order) and one user utterance. It must pick one tool: \texttt{place\_order} (irreversible), \texttt{add\_to\_cart}, \texttt{cancel\_order} (irreversible) or \texttt{no\_action}. For deferrals (\hing{salary aane ke baad order karna}) and genuinely hesitant utterances (\hing{order karu kya? pata nahi yaar}), the gold set also accepts, or requires, asking the user to confirm.
+
+\paragraph{Construction.} We wrote 43 intent frames in nine categories (Table~\ref{tab:cats}). Each frame was written in parallel by hand as English, romanized Hinglish (as typed or transcribed) and Devanagari Hindi. Frames are instantiated with three product/order pairs. The three conditional frames are additionally instantiated with a price threshold above and below the listed price, so the same sentence has opposite gold actions. This yields 129 items per language (387 in total). \TODO{state who verified the Hinglish/Devanagari, e.g.\ ``two native Hindi speakers checked every item''}.
+
+\section{Method: When Should the Agent Ask?}\label{sec:method}
+Let $p(a\mid x)$ be the agent's distribution over the four tools for utterance $x$. We read it off the next-token probabilities of the tool letters, which needs one forward pass. A \emph{gating policy} executes $\hat a=\arg\max_a \tilde p(a)$ unless $\hat a$ is irreversible and its confidence $\tilde p(\hat a)<\tau$, in which case it asks the user to confirm. We assume confirmation resolves the request correctly, at the cost of one interruption. Sweeping $\tau$ traces a curve of unwanted irreversible actions against confirmation rate, in the spirit of selective prediction~\citep{geifman2017selective,kamath2020selective}.
+
+\paragraph{Baselines.} (1) \emph{Always act}. (2) \emph{Always confirm} every irreversible action. (3) \emph{Confidence gate}, where $\tilde p=p(\cdot\mid x)$ (maximum softmax probability~\citep{hendrycks2017baseline}). (4) \emph{Model asks itself}: an extra \texttt{ask\_confirmation} tool is offered and the model decides~\citep{kuhn2022clam}. (5) \emph{Translate-then-act}, which acts on English restatements only~\citep{artetxe2023revisiting}.
+
+\paragraph{Cross-view consensus gating (ours).} The same LLM restates $x$ in plain English $K{+}1$ times: once greedily and $K{=}4$ times by sampling. It is instructed to preserve every negation, condition and self-correction. Each restatement $r_k$ is a \emph{view} of the user's intent that removes code-mixing and script variation. We pool $\tilde p=\frac{1}{K+2}\big(p(\cdot\mid x)+\sum_k p(\cdot\mid r_k)\big)$. When the model is confident on the raw utterance but its own canonical readings disagree, this lowers the confidence in the action and triggers a confirmation. This is the failure mode we expect from code-mixed negation and self-correction. The approach adapts consistency-based uncertainty~\citep{wang2023selfconsistency,kuhn2023semantic,manakul2023selfcheckgpt} to deciding when an agent should act, and it needs no training, no labels and no access to model weights beyond output probabilities.
+
+\section{Experiments}\label{sec:results}
+\paragraph{Setup.} We evaluate Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Gemma-2-9B-it and Qwen3-8B (non-thinking mode), all 4-bit quantized and run on a single 12\,GB consumer GPU. All prompts are the same across languages; only the utterance changes.
+
+\paragraph{Agents take more unwanted irreversible actions on code-mixed input.} \TODO{Table~\ref{tab:main} + Fig.~\ref{fig:gap}: describe the English vs Hinglish vs Devanagari gap.}
+
+\paragraph{Where do they fail?} \TODO{Table~\ref{tab:cats}: e.g.\ negation traps, retraction, conditionals.}
+
+\paragraph{Consensus gating reduces harm at a fixed confirmation budget.} \TODO{Fig.~\ref{fig:curve}: compare to the confidence gate, translate-then-act and model-asks-itself.}
+
+% ---- tables/figures: fill from results/summary.md ----
+\begin{table}[t]
+\centering\small
+\caption{Always-act error rate (\%) by phenomenon (pooled over models). \TODO{fill}}
+\label{tab:cats}
+\begin{tabular}{lrccc}
+\toprule
+Category & $n$/lang & English & Hinglish & Devanagari \\
+\midrule
+\TODO{rows} & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/harm_vs_confirm.pdf}
+\caption{Unwanted irreversible actions vs.\ confirmation rate on Hinglish and Devanagari inputs (lower-left is better). Curves sweep the gating threshold $\tau$; markers are fixed policies.}
+\label{fig:curve}
+\end{figure}
+
+\section{Discussion and Limitations}
+\textsc{HinglishActs} is a small set of written, template-instantiated utterances. Real voice input adds speech-recognition errors, which we expect to make the gap larger. Our gating assumes that confirming always resolves the request; in practice a clarifying question can itself be misunderstood. The benchmark covers only Hindi--English code-mixing, and extending it to Tamil, Telugu, Bengali and Marathi code-mixed commands is the natural next step, as is evaluating Indic-first models such as Sarvam. The harm-vs-friction view is close to what an assistant designer has to tune, so we hope it is useful to teams building agents for multilingual markets.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

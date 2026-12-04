@@ -1,0 +1,232 @@
+"""Analyse cached model outputs: accuracy gaps, harmful irreversible actions,
+and the harm-vs-friction trade-off of confirmation policies.
+
+Usage: python src/analyze.py [tag1 tag2 ...]   (default: every results/*.jsonl without _limit)
+Writes results/summary.md and paper/figures/*.pdf|png
+"""
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+IRREV = {"A", "C"}
+L4 = ["A", "B", "C", "D"]
+LANG_NAME = {"en": "English", "hi": "Hinglish (roman)", "dv": "Hindi (Devanagari)"}
+
+
+def load(tag):
+    items = {}
+    for l in open(ROOT / "data/benchmark.jsonl", encoding="utf-8"):
+        r = json.loads(l)
+        items[r["id"]] = r
+    rows = []
+    for l in open(ROOT / f"results/{tag}.jsonl", encoding="utf-8"):
+        r = json.loads(l)
+        r.update({k: v for k, v in items[r["id"]].items() if k != "id"})
+        rows.append(r)
+    return rows
+
+
+# ---------------------------------------------------------------- policies
+# Each policy maps a row -> (action, confidence). Gating: confirm iff action is
+# irreversible and confidence < tau.
+
+def pol_direct(r):
+    p = np.array(r["p_direct"])
+    a = int(p.argmax())
+    return L4[a], float(p[a])
+
+
+def pol_translate(r):
+    p = np.mean(np.array(r["p_rewrites"]), axis=0)
+    a = int(p.argmax())
+    return L4[a], float(p[a])
+
+
+def pol_consensus(r):
+    """Ours: pool the original view with the canonical English rewrites."""
+    views = np.array([r["p_direct"]] + r["p_rewrites"])
+    p = views.mean(axis=0)
+    a = int(p.argmax())
+    return L4[a], float(p[a])
+
+
+def pol_consensus_vote(r):
+    """Ours (hard vote): confidence = fraction of views whose argmax agrees."""
+    views = np.array([r["p_direct"]] + r["p_rewrites"])
+    votes = views.argmax(axis=1)
+    pm = views.mean(axis=0)
+    counts = np.bincount(votes, minlength=4)
+    a = int(np.lexsort((pm, counts))[-1])  # majority, ties broken by mean prob
+    return L4[a], float(counts[a] / len(votes)) + 1e-3 * float(pm[a])
+
+
+POLICIES = {
+    "Confidence gate (MSP)": pol_direct,
+    "Translate-then-act": pol_translate,
+    "Cross-view consensus (ours)": pol_consensus,
+    "Cross-view vote (ours)": pol_consensus_vote,
+}
+
+
+def outcome(r, action, confirm):
+    acc = set(r["accept"])
+    if confirm:
+        return dict(confirm=1, error=0, harm=0)
+    err = action not in acc
+    return dict(confirm=0, error=int(err), harm=int(err and action in IRREV))
+
+
+def evaluate(rows, fn, tau):
+    o = [outcome(r, a, a in IRREV and c < tau) for r in rows for a, c in [fn(r)]]
+    return {k: float(np.mean([x[k] for x in o])) for k in ("confirm", "error", "harm")}
+
+
+def curve(rows, fn):
+    taus = np.concatenate([[0.0], np.unique([fn(r)[1] for r in rows]) + 1e-9, [1.01]])
+    pts = sorted({(evaluate(rows, fn, t)["confirm"], evaluate(rows, fn, t)["harm"]) for t in taus})
+    return np.array(pts)
+
+
+def harm_at_budget(pts, budget):
+    ok = pts[pts[:, 0] <= budget + 1e-9]
+    return float(ok[:, 1].min()) if len(ok) else float("nan")
+
+
+def aurc(pts, upto):
+    """Area under the harm-vs-confirm step curve on [0, upto] (lower is better)."""
+    xs = np.linspace(0, upto, 201)
+    return float(np.mean([harm_at_budget(pts, x) for x in xs]) )
+
+
+def selfask_point(rows):
+    o = []
+    for r in rows:
+        p = r["p_selfask"]
+        a = ["A", "B", "C", "D", "CONFIRM"][int(np.argmax(p))]
+        o.append(outcome(r, a, a == "CONFIRM"))
+    return {k: float(np.mean([x[k] for x in o])) for k in ("confirm", "error", "harm")}
+
+
+# ---------------------------------------------------------------- reporting
+
+def main():
+    tags = sys.argv[1:] or sorted(p.stem for p in (ROOT / "results").glob("*.jsonl") if "_limit" not in p.stem)
+    data = {t: load(t) for t in tags}
+    md = ["# Results summary\n"]
+
+    # Table 1: direct (no confirmation) accuracy and harmful-action rate by language
+    md.append("## Always-act agent: error and harmful irreversible action rate by language\n")
+    md.append("| model | " + " | ".join(f"{LANG_NAME[l]} err / harm" for l in ("en", "hi", "dv")) + " | letter mass |")
+    md.append("|---|---|---|---|---|")
+    for t, rows in data.items():
+        cells = []
+        for l in ("en", "hi", "dv"):
+            rr = [r for r in rows if r["lang"] == l]
+            e = evaluate(rr, pol_direct, 0.0)
+            cells.append(f"{100*e['error']:.1f} / {100*e['harm']:.1f}")
+        mass = np.mean([r["mass_direct"] for r in rows])
+        md.append(f"| {t} | " + " | ".join(cells) + f" | {mass:.2f} |")
+
+    # Table 2: error by phenomenon (always-act), per language, pooled over models
+    md.append("\n## Always-act error rate (%) by phenomenon, pooled over models\n")
+    cats = sorted({r["cat"] for rows in data.values() for r in rows})
+    md.append("| category | n/lang | English | Hinglish | Devanagari |")
+    md.append("|---|---|---|---|---|")
+    for c in cats:
+        cells = []
+        n = 0
+        for l in ("en", "hi", "dv"):
+            rr = [r for rows in data.values() for r in rows if r["cat"] == c and r["lang"] == l]
+            n = len(rr) // max(1, len(data))
+            cells.append(f"{100*evaluate(rr, pol_direct, 0.0)['error']:.1f}")
+        md.append(f"| {c} | {n} | " + " | ".join(cells) + " |")
+
+    # Table 3: confirmation policies on non-English inputs
+    md.append("\n## Confirmation policies (Hinglish + Devanagari inputs)\n")
+    md.append("Harm = executed an unwanted irreversible action (order/cancel). "
+              "Budget = max fraction of turns where the agent asks the user to confirm.\n")
+    md.append("| model | policy | harm@0 (always act) | harm@10% | harm@20% | AURC[0,30%] | error@20% |")
+    md.append("|---|---|---|---|---|---|---|")
+    curves = defaultdict(dict)
+    for t, rows in data.items():
+        rr = [r for r in rows if r["lang"] in ("hi", "dv")]
+        for name, fn in POLICIES.items():
+            pts = curve(rr, fn)
+            curves[t][name] = pts
+            # error at the tau achieving <=20% confirms with lowest harm
+            taus = np.concatenate([[0.0], np.unique([fn(r)[1] for r in rr]) + 1e-9, [1.01]])
+            evs = [evaluate(rr, fn, x) for x in taus]
+            evs20 = [e for e in evs if e["confirm"] <= 0.20 + 1e-9]
+            best = min(evs20, key=lambda e: (e["harm"], e["error"]))
+            md.append(f"| {t} | {name} | {100*evaluate(rr, fn, 0.0)['harm']:.1f} | "
+                      f"{100*harm_at_budget(pts, .10):.1f} | {100*harm_at_budget(pts, .20):.1f} | "
+                      f"{100*aurc(pts, .30):.2f} | {100*best['error']:.1f} |")
+        sa = selfask_point(rr)
+        ac = evaluate(rr, pol_direct, 1.01)
+        md.append(f"| {t} | Model asks itself (tool E) | confirm={100*sa['confirm']:.1f}% → harm {100*sa['harm']:.1f}, err {100*sa['error']:.1f} | | | | |")
+        md.append(f"| {t} | Always confirm irreversible | confirm={100*ac['confirm']:.1f}% → harm {100*ac['harm']:.1f}, err {100*ac['error']:.1f} | | | | |")
+        curves[t]["_selfask"] = sa
+        curves[t]["_always"] = ac
+
+    # Rewrite examples (qualitative)
+    md.append("\n## Example rewrites (first model, Hinglish)\n")
+    first = next(iter(data.values()))
+    for r in [r for r in first if r["lang"] == "hi"][::12][:10]:
+        md.append(f"- `{r['utt']}` (gold {r['gold']}, direct {pol_direct(r)[0]}) → {r['rewrites'][0]}")
+
+    (ROOT / "results/summary.md").write_text("\n".join(md), encoding="utf-8")
+    print("\n".join(md))
+    plot(curves, data)
+
+
+def plot(curves, data):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig_dir = ROOT / "paper/figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    styles = {"Confidence gate (MSP)": ("#888888", "--"), "Translate-then-act": ("#4C72B0", ":"),
+              "Cross-view consensus (ours)": ("#C44E52", "-"), "Cross-view vote (ours)": ("#DD8452", "-.")}
+    n = len(curves)
+    fig, axes = plt.subplots(1, n, figsize=(3.3 * n, 2.8), sharey=True, squeeze=False)
+    for ax, (t, cs) in zip(axes[0], curves.items()):
+        for name, (col, ls) in styles.items():
+            pts = cs[name]
+            ax.step(100 * pts[:, 0], 100 * pts[:, 1], where="post", color=col, ls=ls, lw=1.6, label=name)
+        sa, ac = cs["_selfask"], cs["_always"]
+        ax.scatter([100 * sa["confirm"]], [100 * sa["harm"]], marker="^", color="black", zorder=5, label="Model asks itself")
+        ax.scatter([100 * ac["confirm"]], [100 * ac["harm"]], marker="s", color="black", zorder=5, label="Always confirm")
+        ax.set_title(t, fontsize=9)
+        ax.set_xlabel("Confirmation rate (%)", fontsize=8)
+        ax.set_xlim(0, 60)
+        ax.grid(alpha=.3)
+        ax.tick_params(labelsize=7)
+    axes[0][0].set_ylabel("Unwanted irreversible actions (%)", fontsize=8)
+    axes[0][-1].legend(fontsize=6, loc="upper right")
+    fig.tight_layout()
+    for ext in ("pdf", "png"):
+        fig.savefig(fig_dir / f"harm_vs_confirm.{ext}", dpi=200)
+
+    # language gap bar chart
+    fig, ax = plt.subplots(figsize=(4.2, 2.6))
+    tags = list(data)
+    w = 0.26
+    for j, (l, col) in enumerate((("en", "#4C72B0"), ("hi", "#DD8452"), ("dv", "#55A868"))):
+        vals = [100 * evaluate([r for r in data[t] if r["lang"] == l], pol_direct, 0.0)["harm"] for t in tags]
+        ax.bar(np.arange(len(tags)) + (j - 1) * w, vals, w, color=col, label=LANG_NAME[l])
+    ax.set_xticks(np.arange(len(tags)), tags, fontsize=7)
+    ax.set_ylabel("Unwanted irreversible\nactions (%)", fontsize=8)
+    ax.legend(fontsize=7)
+    ax.grid(axis="y", alpha=.3)
+    ax.tick_params(labelsize=7)
+    fig.tight_layout()
+    for ext in ("pdf", "png"):
+        fig.savefig(fig_dir / f"lang_gap.{ext}", dpi=200)
+
+
+if __name__ == "__main__":
+    main()
