@@ -246,51 +246,68 @@ def main():
                 f"{LANG_NAME[l]} {100*np.mean([r['perm_flip'] for r in rows if r['lang']==l]):.1f}%" for l in ("en", "hi", "dv")))
     (ROOT / f"results/summary{SUFFIX()}.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
-    plot(curves, data)
+    plot(curves, data, hm_curves)
 
 
 def SUFFIX():
     return "_debiased" if DEBIAS else ""
 
 
-def plot(curves, data):
+def plot(curves, data, hm_curves):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig_dir = ROOT / "paper/figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    styles = {"Confidence gate (MSP)": ("#888888", "--"), "Translate-then-act": ("#4C72B0", ":"),
-              "Pooled consensus": ("#DD8452", "-."), "Anchored consensus (ours)": ("#C44E52", "-")}
+    styles = {"Confidence gate (MSP)": ("#888888", "--"),
+              "Two-sided MSP gate": ("#555555", ":"),
+              "Translate-then-act": ("#4C72B0", "-."),
+              "Two-sided consensus (ours)": ("#C44E52", "-")}
     n = len(curves)
-    fig, axes = plt.subplots(1, n, figsize=(3.3 * n, 2.8), sharey=True, squeeze=False)
-    for ax, (t, cs) in zip(axes[0], curves.items()):
-        for name, (col, ls) in styles.items():
-            pts = cs[name]
-            ax.step(100 * pts[:, 0], 100 * pts[:, 1], where="post", color=col, ls=ls, lw=1.6, label=name)
-        sa, ac = cs["_selfask"], cs["_always"]
-        ax.scatter([100 * sa["confirm"]], [100 * sa["harm"]], marker="^", color="black", zorder=5, label="Model asks itself")
-        ax.scatter([100 * ac["confirm"]], [100 * ac["harm"]], marker="s", color="black", zorder=5, label="Always confirm")
-        ax.set_title(t, fontsize=9)
-        ax.set_xlabel("Confirmation rate (%)", fontsize=8)
-        ax.set_xlim(0, 60)
-        ax.grid(alpha=.3)
-        ax.tick_params(labelsize=7)
-    axes[0][0].set_ylabel("Unwanted irreversible actions (%)", fontsize=8)
-    axes[0][-1].legend(fontsize=6, loc="upper right")
-    fig.tight_layout()
+    fig, axes = plt.subplots(2, n, figsize=(2.6 * n, 4.4), sharex=True, squeeze=False)
+    for j, t in enumerate(curves):
+        for row, (cs, key, ylab) in enumerate((
+                (curves[t], "harm", "Unwanted irreversible\nactions (%)"),
+                (hm_curves[t], "hm", "Wrong irreversible decisions\n(unwanted + missed, %)"))):
+            ax = axes[row][j]
+            for name, (col, ls) in styles.items():
+                pts = cs[name]
+                ax.step(100 * pts[:, 0], 100 * pts[:, 1], where="post", color=col, ls=ls, lw=1.5, label=name)
+            sa, ac = curves[t]["_selfask"], curves[t]["_always"]
+            val = (lambda e: e["harm"]) if key == "harm" else (lambda e: e["harm"] + e["missed"])
+            ax.scatter([100 * sa["confirm"]], [100 * val(sa)], marker="^", color="black", s=18, zorder=5, label="Model asks itself")
+            ax.scatter([100 * ac["confirm"]], [100 * val(ac)], marker="s", color="black", s=18, zorder=5, label="Always confirm irreversible")
+            if row == 0:
+                ax.set_title(t, fontsize=9)
+            else:
+                ax.set_xlabel("Confirmation rate (%)", fontsize=8)
+            if j == 0:
+                ax.set_ylabel(ylab, fontsize=7.5)
+            ax.set_xlim(0, 55)
+            ax.set_ylim(bottom=0)
+            ax.grid(alpha=.3)
+            ax.tick_params(labelsize=7)
+    h, l = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=6, fontsize=6.5, frameon=False)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
     for ext in ("pdf", "png"):
         fig.savefig(fig_dir / f"harm_vs_confirm{SUFFIX()}.{ext}", dpi=200)
 
-    # language gap bar chart
-    fig, ax = plt.subplots(figsize=(4.2, 2.6))
+    # language gap: unwanted (solid) + missed (hatched) irreversible decisions, always-act agent
+    fig, ax = plt.subplots(figsize=(5.0, 2.3))
     tags = list(data)
     w = 0.26
     for j, (l, col) in enumerate((("en", "#4C72B0"), ("hi", "#DD8452"), ("dv", "#55A868"))):
-        vals = [100 * evaluate([r for r in data[t] if r["lang"] == l], pol_direct, 0.0)["harm"] for t in tags]
-        ax.bar(np.arange(len(tags)) + (j - 1) * w, vals, w, color=col, label=LANG_NAME[l])
+        ev = [evaluate([r for r in data[t] if r["lang"] == l], pol_direct, 0.0) for t in tags]
+        x = np.arange(len(tags)) + (j - 1) * w
+        harm = [100 * e["harm"] for e in ev]
+        miss = [100 * e["missed"] for e in ev]
+        ax.bar(x, harm, w, color=col, label=f"{LANG_NAME[l]}")
+        ax.bar(x, miss, w, bottom=harm, color=col, alpha=.35, hatch="///", edgecolor="white", lw=0)
     ax.set_xticks(np.arange(len(tags)), tags, fontsize=7)
-    ax.set_ylabel("Unwanted irreversible\nactions (%)", fontsize=8)
-    ax.legend(fontsize=7)
+    ax.set_ylabel("Wrong irreversible\ndecisions (%)", fontsize=8)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.3)
+    ax.legend(fontsize=6.5, ncol=3, loc="upper right", title="solid = unwanted, hatched = missed", title_fontsize=6.5)
     ax.grid(axis="y", alpha=.3)
     ax.tick_params(labelsize=7)
     fig.tight_layout()

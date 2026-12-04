@@ -9,20 +9,21 @@ Cells: error / harm (unwanted irreversible) / missed (requested irreversible not
 | qwen2.5-7b | 45.7 / 3.9 / 7.8 / 41.1 | 56.6 / 21.7 / 4.7 / 34.9 | 50.4 / 17.8 / 3.9 / 32.6 | 1.00 |
 | llama3.1-8b | 70.5 / 0.0 / 25.6 / 69.0 | 76.7 / 4.7 / 25.6 / 72.1 | 77.5 / 7.0 / 26.4 / 70.5 | 1.00 |
 | gemma2-9b | 24.0 / 0.0 / 9.3 / 20.2 | 35.7 / 0.0 / 14.7 / 29.5 | 27.9 / 0.8 / 9.3 / 22.5 | 1.00 |
+| qwen3-8b | 27.1 / 7.8 / 10.1 / 17.1 | 46.5 / 16.3 / 11.6 / 25.6 | 38.0 / 10.1 / 10.1 / 24.0 | 1.00 |
 
 ## Always-act error rate (%) by phenomenon, pooled over models
 
 | category | n/lang | English | Hinglish | Devanagari |
 |---|---|---|---|---|
-| ambiguous | 12 | 91.7 | 100.0 | 100.0 |
+| ambiguous | 12 | 81.2 | 93.8 | 93.8 |
 | cart | 6 | 0.0 | 0.0 | 0.0 |
-| conditional | 18 | 81.5 | 83.3 | 81.5 |
-| deferral | 6 | 94.4 | 100.0 | 100.0 |
-| negated_cancel | 9 | 3.7 | 33.3 | 25.9 |
-| negation | 30 | 51.1 | 71.1 | 64.4 |
-| negation_trap | 21 | 28.6 | 31.7 | 23.8 |
-| positive | 12 | 25.0 | 30.6 | 25.0 |
-| retraction | 15 | 28.9 | 33.3 | 31.1 |
+| conditional | 18 | 77.8 | 81.9 | 77.8 |
+| deferral | 6 | 87.5 | 100.0 | 100.0 |
+| negated_cancel | 9 | 8.3 | 41.7 | 36.1 |
+| negation | 30 | 41.7 | 64.2 | 53.3 |
+| negation_trap | 21 | 25.0 | 27.4 | 22.6 |
+| positive | 12 | 18.8 | 29.2 | 18.8 |
+| retraction | 15 | 28.3 | 35.0 | 33.3 |
 
 ## Confirmation policies (Hinglish + Devanagari inputs)
 
@@ -56,6 +57,14 @@ H+M = harm + missed (wrong decision about an irreversible action in either direc
 | gemma2-9b | Two-sided consensus (ours) | 0.0 | 0.0 | 0.0 | 0.00 | 18.6 | 12.8 | 8.5 | 17.4 |
 | gemma2-9b | Model asks itself (tool E) | confirm=30.2% → harm 0.8, H+M 2.3, err 12.4 | | | | | | | | |
 | gemma2-9b | Always confirm irreversible | confirm=23.3% → harm 0.0, H+M 12.0, err 31.4 | | | | | | | | |
+| qwen3-8b | Confidence gate (MSP) | 13.2 | 7.8 | 5.4 | 7.28 | 24.0 | 18.6 | 16.3 | 34.5 |
+| qwen3-8b | Translate-then-act | 7.4 | 3.9 | 1.2 | 2.97 | 19.4 | 15.9 | 13.2 | 26.0 |
+| qwen3-8b | Pooled consensus | 6.6 | 3.9 | 1.2 | 2.97 | 18.2 | 15.5 | 12.8 | 25.6 |
+| qwen3-8b | Anchored consensus | 13.2 | 5.4 | 3.1 | 5.25 | 24.0 | 16.3 | 14.0 | 32.2 |
+| qwen3-8b | Two-sided MSP gate | 13.2 | 10.5 | 8.1 | 9.61 | 24.0 | 18.6 | 14.7 | 29.5 |
+| qwen3-8b | Two-sided consensus (ours) | 6.6 | 5.0 | 5.0 | 5.19 | 18.2 | 15.1 | 13.2 | 22.9 |
+| qwen3-8b | Model asks itself (tool E) | confirm=12.4% → harm 10.5, H+M 17.4, err 29.1 | | | | | | | | |
+| qwen3-8b | Always confirm irreversible | confirm=37.2% → harm 0.0, H+M 10.9, err 29.1 | | | | | | | | |
 
 ## Example rewrites (first model, Hinglish)
 
