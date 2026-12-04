@@ -98,7 +98,8 @@ def score_letters(model, tok, prompts, letters, bs):
     for i in range(0, len(prompts), bs):
         batch = [chat(tok, p) for p in prompts[i:i + bs]]
         enc = tok(batch, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        logits = model(**enc).logits[:, -1, :].float()
+        # logits_to_keep=1: only the last position is needed (huge saving for 256k-vocab Gemma)
+        logits = model(**enc, logits_to_keep=1).logits[:, -1, :].float()
         logp = torch.log_softmax(logits, dim=-1)
         per = torch.stack([torch.logsumexp(logp[:, g], dim=-1) for g in ids], dim=-1)
         mass = per.exp().sum(-1)  # how much prob the model puts on valid letters
