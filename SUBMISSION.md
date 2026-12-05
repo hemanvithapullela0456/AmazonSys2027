@@ -17,3 +17,6 @@ Deadline: **7 Dec 2026**. Email the PDF to trusted-ai-symposium@amazon.com. Form
 - HinglishActs v1 (main text): `python src/analyze.py --debias <4 tags>`, `python src/bootstrap.py --debias`, `python src/ablation_views.py <4 tags>`.
 - HinglishActs v2 (appendix): the same commands with `HA_BENCH=v2`; add `--te` to `ablation_views.py` for the Tenglish ablation; `python src/view_errors.py`.
 - Track 3: `python track3/evaluate.py <4 tags> [--cross | --cross-greedy | --one-other | --with-para]`.
+
+## Pre-compile sanity check
+`python tools/texcheck.py paper/main.tex track3/paper/main.tex` checks brace and environment balance, refs against labels, cite keys, figure files and table row ends. It replaces a local LaTeX install; Overleaf is still needed for the page count.
