@@ -17,3 +17,5 @@ run_perms.log
 run_v2.log
 run_t3.log
 run_v2_perms.log
+t3_*.log
+run_*.log

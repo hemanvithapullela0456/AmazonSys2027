@@ -323,7 +323,7 @@ def plot(curves, data, hm_curves):
         ax.bar(x, miss, w, bottom=harm, color=col, alpha=.35, hatch="///", edgecolor="white", lw=0)
     ax.set_xticks(np.arange(len(tags)), tags, fontsize=7)
     ax.set_ylabel("Wrong irreversible\ndecisions (%)", fontsize=8)
-    ax.set_ylim(0, ax.get_ylim()[1] * 1.3)
+    ax.set_ylim(0, ax.get_ylim()[1] * (1.3 if len(LANGS) == 3 else 1.65))
     ax.legend(fontsize=6.5, ncol=3, loc="upper right", title="solid = unwanted, hatched = missed", title_fontsize=6.5)
     ax.grid(axis="y", alpha=.3)
     ax.tick_params(labelsize=7)
