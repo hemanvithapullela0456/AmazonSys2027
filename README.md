@@ -11,9 +11,10 @@ How often do LLM agents misread Hinglish commands such as *"order mat karo"* (do
 2. **Harm-vs-friction evaluation**: unwanted irreversible actions plotted against the rate of confirmation questions.
 3. **Two-sided cross-view consensus gating** (training-free): the agent restates the command in plain English K+1 times and pools its tool distributions over these views. It asks the user to confirm when the pooled decision "should I place or cancel an order?" is uncertain, in either direction, so it also asks before skipping an order the user may have wanted.
 
-**Headline results** (4 open models; cluster bootstrap over intent frames):
-- Unwanted orders or cancellations: English 3.0% → Hinglish 10.8% / Devanagari 9.0% (gap +7.8 pts, 95% CI [3.7, 12.3]).
-- At a 20% confirmation budget, wrong irreversible decisions: confidence gate 17.1% → ours 12.1% (−5.1 pts, 95% CI [−8.1, −2.3]).
+**Headline results** (4 open models; tool distributions averaged over 4 option orders; cluster bootstrap over intent frames). These are the numbers in the paper:
+- Unwanted orders or cancellations: English 1.0% → Hinglish 5.0% / Devanagari 4.7% (gaps +4.2 [0.4, 9.5] and +3.7 [0.8, 7.0] pts).
+- At a 20% confirmation budget, wrong irreversible decisions (unwanted + missed): confidence gate 18.1% → ours 13.2% (−4.9 pts, 95% CI [−9.5, −1.3]); two-sided MSP 14.5%; translate-then-act 20.6%.
+- Extended benchmark (`HA_BENCH=v2`; 45 frames, 1,044 items, plus a Tenglish pilot). Unwanted actions: English 1.8%, Hinglish 8.1%, Devanagari 4.9%, Tenglish 14.7%; all gaps are significant. Ours vs. the confidence gate on Hindi inputs: −4.0 [−7.9, −0.7]. **On Tenglish, consensus gating does not help** (+5.1, not significant): the English restatements are unanimously wrong on 50% of items. Option-order views still help there; restatement views hurt (paper appendix).
 
 `src/bootstrap.py` computes the confidence intervals; `run_perms.sh` and `src/score_perms.py` re-run scoring with the answer options in different orders, to rule out a preference for particular letters.
 
