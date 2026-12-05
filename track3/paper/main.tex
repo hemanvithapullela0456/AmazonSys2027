@@ -9,6 +9,7 @@
 \usepackage{nicefrac}
 \usepackage{microtype}
 \usepackage{xcolor}
+\usepackage{graphicx}
 \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\call}[1]{\texttt{#1}}
 
@@ -77,7 +78,14 @@ All four models, both rule texts & 56 & \textbf{93} & \textbf{93} & \textbf{93} 
 \end{tabular}
 \end{table}
 
-\paragraph{Disagreement finds the gaps, if the drafts are diverse.} Table~\ref{tab:main} shows the main result. With drafts from the deploying model alone, the first example a reviewer reads exposes a true gap for 60\% of gapped pairs, five times the rate of random testing. The rate plateaus there, because a model's samples share its misreadings. For Gemma, all seven drafts agreed on the wrong behaviour for four of its nine gapped rules, so nothing was flagged. Adding just the three other models' greedy drafts (10 versions) lifts hit@1 to 70\%. What matters is diversity, from either source. At an equal pool size of 14, drafts written from a paraphrase of the rule by the same model reach 77\%, and drafts from one other model reach 74\%. Using all 28 drafts of the four models exposes every gap, 90\% of them at the first example. Adding paraphrased drafts (56) reaches 93\%. Majority vote across models also \emph{repairs} the deployed draft more often. Replacing $d_0$ by the per-session majority reduces its gap sessions for 23 of the 30 gapped pairs with cross-model votes (24 with paraphrases added), against 8 of 30 with each model's own samples.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/hitk.pdf}
+\caption{Share of gapped (rule, model) pairs whose gap is exposed within the first $k$ ranked witnesses, for version pools of increasing diversity (pool size in parentheses), against uniform and tool-targeted random testing.}
+\label{fig:hitk}
+\end{figure}
+
+\paragraph{Disagreement finds the gaps, if the drafts are diverse.} Table~\ref{tab:main} and Figure~\ref{fig:hitk} show the main result. With drafts from the deploying model alone, the first example a reviewer reads exposes a true gap for 60\% of gapped pairs, five times the rate of random testing. The rate plateaus there, because a model's samples share its misreadings. For Gemma, all seven drafts agreed on the wrong behaviour for four of its nine gapped rules, so nothing was flagged. Adding just the three other models' greedy drafts (10 versions) lifts hit@1 to 70\%. What matters is diversity, from either source. At an equal pool size of 14, drafts written from a paraphrase of the rule by the same model reach 77\%, and drafts from one other model reach 74\%. Using all 28 drafts of the four models exposes every gap, 90\% of them at the first example. Adding paraphrased drafts (56) reaches 93\%. Majority vote across models also \emph{repairs} the deployed draft more often. Replacing $d_0$ by the per-session majority reduces its gap sessions for 23 of the 30 gapped pairs with cross-model votes (24 with paraphrases added), against 8 of 30 with each model's own samples.
 
 \paragraph{Generated policies can have side effects.} One sampled Gemma draft for the cumulative-refund rule computed the remaining balance \emph{in place}, as \call{orders[h.order]["total"] -= h.amount}. In our first harness, which passed one shared \call{orders} object, this silently changed the verdicts of every policy evaluated afterwards, the reference policies included. A gateway that runs LLM-written policy code against live state could be corrupted the same way. Our engine now gives every call a fresh copy. More generally, generated policies must be checked for purity, not only for well-formedness.
 
